@@ -1,0 +1,127 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Container from "../components/shared/Container.astro";
+import Title from "../components/shared/Title.astro";
+import Paragraph from "../components/shared/Paragraph.astro";
+import Badge from "@components/shared/Badge.astro";
+---
+
+<Layout title="Términos de Uso - Insytech">
+    <div class="p-10 m-10">
+        <!-- Encabezado -->
+        <section class="p-10">
+            <Container
+                className="flex flex-col items-center text-center max-w-4xl"
+            >
+                <div class="mb-4 inline-flex">
+                    <Badge text="Legal" />
+                </div>
+                <Title className="mb-4">Términos de Uso</Title>
+                <Paragraph>
+                    Fecha de actualización: 7 de diciembre de 2026
+                </Paragraph>
+            </Container>
+        </section>
+
+        <!-- Contenido -->
+        <section class="py-4">
+            <Container className="max-w-4xl">
+                <div
+                    class="rounded-2xl border border-box-border dark:bg-gray-900/20 bg-box-bg shadow-lg p-6 sm:p-8 space-y-6 content-typography"
+                >
+                    <Paragraph>
+                        Estos términos regulan el uso del sitio insytech.mx y de
+                        las aplicaciones internas de Insytech para Microsoft
+                        Teams. Al usarlos, usted acepta estos términos.
+                    </Paragraph>
+
+                    <div class="space-y-3">
+                        <h2 class="text-heading-2 font-semibold">
+                            Aplicaciones Internas
+                        </h2>
+                        <Paragraph>
+                            Las aplicaciones de Insytech para Microsoft Teams
+                            son de uso exclusivo del personal de Insytech y se
+                            distribuyen únicamente dentro de la organización.
+                            Su acceso está sujeto a las políticas internas de la
+                            empresa y a la cuenta corporativa asignada a cada
+                            usuario.
+                        </Paragraph>
+                    </div>
+
+                    <div class="space-y-3">
+                        <h2 class="text-heading-2 font-semibold">
+                            Uso Permitido
+                        </h2>
+                        <Paragraph>
+                            El sitio y las aplicaciones deben usarse solo para
+                            fines legítimos y relacionados con la actividad de
+                            Insytech. No está permitido intentar acceder sin
+                            autorización a sistemas o datos, ni interferir con
+                            su funcionamiento.
+                        </Paragraph>
+                    </div>
+
+                    <div class="space-y-3">
+                        <h2 class="text-heading-2 font-semibold">
+                            Propiedad Intelectual
+                        </h2>
+                        <Paragraph>
+                            El contenido, las marcas y el software del sitio y
+                            de las aplicaciones son propiedad de Insytech o de
+                            sus respectivos titulares.
+                        </Paragraph>
+                    </div>
+
+                    <div class="space-y-3">
+                        <h2 class="text-heading-2 font-semibold">
+                            Datos Personales
+                        </h2>
+                        <Paragraph>
+                            El tratamiento de datos personales se rige por
+                            nuestro
+                            <a
+                                href="/privacy/"
+                                class="text-[#005EB8] dark:text-[#00B5E2] underline"
+                                >Aviso de Privacidad</a
+                            >.
+                        </Paragraph>
+                    </div>
+
+                    <div class="space-y-3">
+                        <h2 class="text-heading-2 font-semibold">
+                            Cambios en los Términos
+                        </h2>
+                        <Paragraph>
+                            Nos reservamos el derecho de modificar estos
+                            términos en cualquier momento. Cualquier cambio será
+                            publicado en esta página y entrará en vigor en el
+                            momento de su publicación.
+                        </Paragraph>
+                    </div>
+
+                    <div class="space-y-3">
+                        <h2 class="text-heading-2 font-semibold">Contacto</h2>
+                        <Paragraph>
+                            Si tiene alguna pregunta sobre estos términos, puede
+                            contactarnos en:
+                        </Paragraph>
+                        <ul class="list-disc pl-6">
+                            <li>
+                                Correo electrónico:
+                                <a
+                                    href="mailto:ventas@insytech.mx"
+                                    class="underline">ventas@insytech.mx</a
+                                >
+                            </li>
+                            <li>
+                                Dirección: Parque España 249, Buenos Aires,
+                                Monterrey, Nuevo León, México. C.P. 64800
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </Container>
+        </section>
+    </div>
+</Layout>
