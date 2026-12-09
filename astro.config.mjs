@@ -39,9 +39,14 @@ for (const file of fs.readdirSync(blogDir)) {
 // aparenta haber creado todos los archivos, así que su fecha sería falsa: si el
 // último commit de una página es frontera, la página se queda sin lastmod.
 const srcDir = fileURLToPath(new URL('./src', import.meta.url));
+/** @type {Record<string, string>} */
 const aliasRoots = { '@components': 'components', '@layouts': 'layouts', '@utils': 'utils' };
 const sourceExts = ['', '.astro', '.tsx', '.jsx', '.ts', '.js'];
 
+/**
+ * @param {string} fromFile
+ * @param {string} spec
+ */
 function resolveImport(fromFile, spec) {
     let base;
     if (spec.startsWith('.')) base = path.resolve(path.dirname(fromFile), spec);
@@ -53,11 +58,13 @@ function resolveImport(fromFile, spec) {
     return sourceExts.map((ext) => base + ext).find((p) => fs.existsSync(p) && fs.statSync(p).isFile());
 }
 
+/** @param {string} entry */
 function contentFiles(entry) {
     const seen = new Set();
     const pending = [entry];
     while (pending.length) {
-        const file = pending.pop();
+        // El while garantiza que la pila no está vacía.
+        const file = /** @type {string} */ (pending.pop());
         if (seen.has(file)) continue;
         seen.add(file);
         const raw = fs.readFileSync(file, 'utf-8');
@@ -73,6 +80,7 @@ function contentFiles(entry) {
     return [...seen];
 }
 
+/** @param {string[]} files */
 function gitLastmod(files) {
     try {
         const shallowFile = execFileSync('git', ['rev-parse', '--git-path', 'shallow'], { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();

@@ -1540,7 +1540,7 @@ export default function ThreeHero() {
             };
             new IntersectionObserver(([entry]) => {
                 entry.isIntersecting ? play() : pause();
-            }).observe(container);
+            }).observe(host);
         }
     }
 
