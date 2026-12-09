@@ -2,7 +2,7 @@
 title: "Automatización y control industrial: guía práctica 2026"
 description: "Qué es la automatización y control industrial, cuándo conviene, cómo se integran PLC, HMI y SCADA y cómo medir el ROI. Guía de ingenieros en Monterrey."
 pubDate: 2026-07-20
-updatedDate: 2026-10-29
+updatedDate: 2026-12-09
 author: "rene-andrade"
 category: "control"
 image:
@@ -17,6 +17,8 @@ faq:
     answer: "Depende de lo que ya tiene instalado tu planta y del soporte disponible en tu región, no de cuál marca es mejor en abstracto. Mantener una sola marca simplifica refacciones, capacitación y mantenimiento; mezclar marcas solo se justifica cuando una máquina ya trae su propio controlador."
   - question: "¿Se pueden integrar máquinas de distintas marcas en una misma línea?"
     answer: "Sí. Protocolos industriales como OPC-UA, EtherNet/IP, PROFINET y Modbus TCP permiten que PLC y equipos de distintos fabricantes compartan datos. Suele ser la parte más laboriosa del proyecto, porque cada máquina expone sus datos de forma distinta y hay que mapearlos uno por uno."
+  - question: "¿Qué es un control PID?"
+    answer: "Es el algoritmo de lazo cerrado más usado en la industria. Calcula la corrección a partir del error entre el valor deseado y el medido con tres términos: el proporcional reacciona al error actual, el integral elimina el error que persiste y el derivativo frena los cambios bruscos. Un PID bien sintonizado mantiene estable una temperatura, una presión o una velocidad sin oscilar."
   - question: "¿De qué depende el costo de automatizar un proceso?"
     answer: "De cuatro partes: la ingeniería (diagnóstico, diseño y programación), el hardware (PLC, HMI, sensores, actuadores y tableros), la integración con lo que ya existe en planta y el soporte después del arranque. El alcance pesa más que la tecnología: automatizar una estación no cuesta lo mismo que integrar una línea completa con su SCADA."
 
@@ -29,7 +31,7 @@ faq:
 - **El retorno se mide** con mano de obra reasignada, OEE, scrap y trazabilidad: números que tu planta ya conoce.
 - **¿No sabes si tu proceso califica?** [Cuéntanos tu caso](/contact/) y te damos una respuesta técnica, no una cotización.
 
-La automatización industrial dejó de ser un lujo de grandes corporativos: hoy es la vía más directa para que una planta en México gane capacidad, consistencia y trazabilidad sin contratar más gente en un mercado laboral apretado. Pero automatizar por moda es una forma cara de complicarse la vida. Esta guía práctica explica qué es realmente la automatización y el control de procesos, cuándo conviene y cuándo no, qué tecnologías intervienen (PLC, HMI, SCADA), cómo se ve un proyecto paso a paso y cómo medir su retorno con números que ya conoces.
+La automatización industrial dejó de ser un lujo de grandes corporativos: hoy es la vía más directa para que una planta en México gane capacidad, consistencia y trazabilidad sin contratar más gente en un mercado laboral apretado. Pero automatizar por moda es una forma cara de complicarse la vida. Esta guía práctica explica qué es realmente la automatización y el control de procesos, cómo funcionan los lazos de control y el PID, cuándo conviene y cuándo no, qué tecnologías intervienen (PLC, HMI, SCADA), cómo se ve un proyecto paso a paso y cómo medir su retorno con números que ya conoces.
 
 ## ¿Qué es la automatización y el control industrial?
 
@@ -44,6 +46,28 @@ En la práctica, un proyecto de [automatización y control industrial en Monterr
 - **Supervisión y datos (SCADA/MES):** que concentra la información de varias líneas para monitoreo y decisiones.
 
 Lo importante: no se trata solo de "poner un robot". La mayor parte del valor está en la lógica de control y en la **integración de máquinas** que antes trabajaban aisladas, para que operen como un sistema coordinado.
+
+## ¿Cómo funciona el control: lazo abierto, lazo cerrado y PID?
+
+Todo sistema de control compara lo que debería pasar con lo que está pasando. La diferencia está en si mide el resultado o no:
+
+- **Lazo abierto:** el controlador manda la orden y no verifica el resultado. Un transportador que corre 30 segundos por temporizador es lazo abierto: si una pieza se atora, el sistema no se entera. Es simple y barato, y sirve cuando el proceso no tiene perturbaciones relevantes.
+- **Lazo cerrado:** un sensor mide la variable (temperatura, presión, nivel, velocidad), el controlador la compara con el valor deseado (*setpoint*) y corrige la salida de forma continua. Es lo que permite que un horno mantenga su temperatura aunque se abra la puerta o cambie la carga.
+
+| | Lazo abierto | Lazo cerrado |
+|---|---|---|
+| **Mide el resultado** | No | Sí, con un sensor de retroalimentación |
+| **Corrige perturbaciones** | No | Sí, en tiempo real |
+| **Ejemplo típico** | Secuencia por tiempos, semáforo | Control de temperatura, velocidad de un motor con variador |
+| **Cuándo usarlo** | Procesos estables y predecibles | Cuando la variable debe mantenerse dentro de tolerancia |
+
+El algoritmo de lazo cerrado más común es el **PID** (proporcional, integral, derivativo):
+
+- **Proporcional (P):** corrige en proporción al error actual. Solo, suele dejar un error residual.
+- **Integral (I):** acumula el error en el tiempo y lo elimina cuando persiste.
+- **Derivativo (D):** reacciona a la velocidad con la que cambia el error y amortigua los sobrepasos.
+
+Sintonizar un PID —ajustar el peso de cada término— es trabajo de campo: un lazo mal sintonizado oscila, tarda en estabilizarse o desgasta válvulas y actuadores. En la práctica, buena parte de los problemas de calidad que una planta atribuye a "la máquina" son lazos de control que nadie ha vuelto a ajustar desde el arranque.
 
 ## ¿Cuándo conviene automatizar un proceso (y cuándo no)?
 
@@ -67,7 +91,7 @@ Un buen integrador te dirá esto antes de cotizarte: automatizar no es un fin, s
 
 No necesitas ser ingeniero de control, pero conviene reconocer las piezas del rompecabezas de PLC, SCADA y HMI:
 
-- **PLC (Controlador Lógico Programable):** el cerebro de la línea. Marcas como Siemens (S7-1200/1500) y Allen-Bradley (CompactLogix/ControlLogix) dominan la industria; la elección depende de tu ecosistema instalado y del soporte disponible en tu región.
+- **PLC (Controlador Lógico Programable):** el cerebro de la línea. Marcas como Siemens (S7-1200/1500) y Allen-Bradley (CompactLogix/ControlLogix) dominan la industria; la elección depende de tu ecosistema instalado y del soporte disponible en tu región. Se programan con los lenguajes de la norma **IEC 61131-3**: diagrama escalera (*Ladder*), bloques de función (FBD), texto estructurado (ST), diagrama de funciones secuenciales (SFC) y lista de instrucciones (IL, ya en desuso).
 - **HMI (Interfaz Hombre-Máquina):** la pantalla donde el operador ve estados y alarmas y ajusta parámetros. Una buena HMI reduce errores y tiempos de paro más que casi cualquier otra mejora.
 - **SCADA:** el nivel de supervisión que junta varios PLC y HMI para monitoreo, históricos y alarmas a escala de planta. Si estás comparando plataformas, revisa [cómo elegir un sistema SCADA en Monterrey](/blog/sistema-scada-monterrey/).
 - **Redes y protocolos industriales:** EtherNet/IP, Modbus TCP, PROFINET y, cada vez más, OPC-UA para que máquinas de distintas marcas hablen entre sí. La integración de máquinas heterogéneas suele ser la parte más laboriosa del proyecto.
@@ -81,6 +105,8 @@ En resumen, así se reparten el trabajo:
 | **HMI** | Muestra estados y alarmas y permite ajustar parámetros | El operador en piso | Pantallas táctiles junto a la línea |
 | **SCADA** | Supervisa varios PLC, guarda históricos y concentra alarmas de planta | Supervisión y mantenimiento | Ignition, AVEVA System Platform, WinCC |
 | **MES** | Registra la producción por orden, lote y pieza, con trazabilidad | Producción, calidad y gerencia | [Trazabilidad y MES](/tracking/) a la medida |
+
+Estas capas se suelen ordenar en la **pirámide de la automatización** que describe la norma ISA-95: en la base, el nivel de campo (sensores y actuadores); encima, el control (PLC); después, la supervisión (HMI y SCADA); luego la gestión de la producción (MES) y, en la cima, la planeación del negocio (ERP). Cada nivel trabaja con un horizonte de tiempo distinto —milisegundos en el PLC, turnos en el MES, semanas en el ERP— y la integración consiste en que los datos suban y las órdenes bajen sin captura manual entre niveles.
 
 El error frecuente es enamorarse de una marca; lo que importa es que la arquitectura sea abierta, documentada y mantenible por tu equipo.
 
