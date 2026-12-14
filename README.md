@@ -41,6 +41,8 @@ Todos los comandos se ejecutan desde la raíz del proyecto, en una terminal:
 | `pnpm dev`                | Inicia el servidor de desarrollo en `localhost:4321` |
 | `pnpm build`              | Construye el sitio para producción en `./dist/`  |
 | `pnpm preview`            | Previsualiza el sitio construido localmente      |
+| `pnpm lastmod`            | Regenera `src/data/page-lastmod.json` (fechas del sitemap) desde git |
+| `pnpm test`               | Corre todas las pruebas (corre `pnpm build` antes) |
 | `pnpm test:server`        | Prueba el servidor de producción contra `./dist/` (corre `pnpm build` antes) |
 | `pnpm astro ...`          | Ejecuta comandos CLI como `astro add`, `astro check` |
 | `pnpm astro -- --help`    | Obtén ayuda sobre el CLI de Astro                |
@@ -59,6 +61,8 @@ Producción corre en el VPS de Insytech con Dokploy: una imagen Docker detrás d
 docker build --build-arg PUBLIC_GA_ID=G-XXXXXXXXXX -t insytech-landing .
 docker run --rm -p 127.0.0.1:4321:4321 insytech-landing
 ```
+
+**`<lastmod>` del sitemap.** La imagen se construye sin historia de git, así que la fecha de las páginas que no son del blog sale de `src/data/page-lastmod.json`, que está en el repo. Cuando cambies una página que no es del blog (o un post, que mueve `/blog/`), corre `pnpm lastmod` en un clon completo antes de hacer commit e incluye el JSON. Si se te olvida, `pnpm test` falla y lista las páginas desactualizadas. Los posts toman la fecha de su frontmatter.
 
 ## 🌟 Características
 

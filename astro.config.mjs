@@ -4,7 +4,6 @@ import tailwindcss from "@tailwindcss/vite";
 import node from '@astrojs/node';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,86 +28,15 @@ for (const file of fs.readdirSync(blogDir)) {
     if (date) blogLastmod.set(slug, new Date(date).toISOString());
 }
 
-// Para las páginas que no son del blog, la fecha honesta es el último commit que
-// tocó lo que la página muestra: su archivo en src/pages más los componentes que
-// importa, recorridos de forma transitiva. Se excluye el cromo del sitio
-// (src/components/elements: navbar, footer, SEO, cookies), los layouts y las
-// utilidades, porque un cambio ahí no cambia el contenido de la página.
-//
-// Vercel clona con historia corta. En un clon superficial, el commit frontera
-// aparenta haber creado todos los archivos, así que su fecha sería falsa: si el
-// último commit de una página es frontera, la página se queda sin lastmod.
-const srcDir = fileURLToPath(new URL('./src', import.meta.url));
-/** @type {Record<string, string>} */
-const aliasRoots = { '@components': 'components', '@layouts': 'layouts', '@utils': 'utils' };
-const sourceExts = ['', '.astro', '.tsx', '.jsx', '.ts', '.js'];
-
-/**
- * @param {string} fromFile
- * @param {string} spec
- */
-function resolveImport(fromFile, spec) {
-    let base;
-    if (spec.startsWith('.')) base = path.resolve(path.dirname(fromFile), spec);
-    else {
-        const alias = Object.keys(aliasRoots).find((a) => spec.startsWith(`${a}/`));
-        if (!alias) return undefined;
-        base = path.join(srcDir, aliasRoots[alias], spec.slice(alias.length + 1));
-    }
-    return sourceExts.map((ext) => base + ext).find((p) => fs.existsSync(p) && fs.statSync(p).isFile());
-}
-
-/** @param {string} entry */
-function contentFiles(entry) {
-    const seen = new Set();
-    const pending = [entry];
-    while (pending.length) {
-        // El while garantiza que la pila no está vacía.
-        const file = /** @type {string} */ (pending.pop());
-        if (seen.has(file)) continue;
-        seen.add(file);
-        const raw = fs.readFileSync(file, 'utf-8');
-        for (const [, spec] of raw.matchAll(/(?:from|import)\s+['"]([^'"]+)['"]/g)) {
-            const resolved = resolveImport(file, spec);
-            if (!resolved) continue;
-            const rel = path.relative(srcDir, resolved);
-            if (rel.startsWith('pages') || (rel.startsWith('components') && !rel.startsWith(path.join('components', 'elements')))) {
-                pending.push(resolved);
-            }
-        }
-    }
-    return [...seen];
-}
-
-/** @param {string[]} files */
-function gitLastmod(files) {
-    try {
-        const shallowFile = execFileSync('git', ['rev-parse', '--git-path', 'shallow'], { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-        const boundaries = fs.existsSync(shallowFile) ? fs.readFileSync(shallowFile, 'utf-8').split('\n') : [];
-        const [hash, date] = execFileSync('git', ['log', '-1', '--format=%H %cI', '--', ...files], { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] })
-            .trim()
-            .split(' ');
-        if (!hash || boundaries.includes(hash)) return undefined;
-        return new Date(date).toISOString();
-    } catch {
-        return undefined;
-    }
-}
-
-const pagesDir = path.join(srcDir, 'pages');
-const pageLastmod = new Map();
-for (const file of fs.readdirSync(pagesDir, { recursive: true })) {
-    const full = path.join(pagesDir, String(file));
-    if (!full.endsWith('.astro') || full.includes('[')) continue;
-    const route = `/${path.relative(pagesDir, full).replace(/(^|\/)index\.astro$/, '$1').replace(/\.astro$/, '')}`;
-    const url = route === '/' ? '/' : `${route.replace(/\/$/, '')}/`;
-    // El listado del blog pinta los títulos de la colección, que no se importa:
-    // un cambio en un post también cambia /blog/.
-    const files = contentFiles(full);
-    if (url === '/blog/') files.push(blogDir);
-    const lastmod = gitLastmod(files);
-    if (lastmod) pageLastmod.set(url, lastmod);
-}
+// Para las páginas que no son del blog, la fecha es la del último commit que
+// tocó su contenido. La calcula `pnpm lastmod` (scripts/page-lastmod.mjs) desde
+// git y la deja en src/data/page-lastmod.json, porque el build de Docker no tiene
+// historia de git. Una página sin entrada se queda sin lastmod: nunca se inventa
+// una fecha. `pnpm test` falla si el manifiesto no está al día.
+/** @type {Map<string, string>} */
+const pageLastmod = new Map(
+    Object.entries(JSON.parse(fs.readFileSync(new URL('./src/data/page-lastmod.json', import.meta.url), 'utf-8'))),
+);
 
 // https://astro.build/config
 export default defineConfig({
@@ -149,7 +77,8 @@ export default defineConfig({
         react(),
         sitemap({
             // Los posts toman la fecha de su frontmatter y el resto de las
-            // páginas la del último commit de su contenido (ver pageLastmod).
+            // páginas la del último commit de su contenido (ver pageLastmod y
+            // src/data/page-lastmod.json).
             // Nunca la fecha del build, que engañaría a los crawlers haciéndoles
             // creer que todo cambió en cada deploy.
             serialize(item) {
