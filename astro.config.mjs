@@ -131,8 +131,12 @@ function legacyRedirects() {
             // Corre después del adaptador, que ya escribió config.json. Las reglas
             // van antes de la 308 de barra final para resolver en un solo salto.
             'astro:build:done': () => {
+                // Falla el build en vez de callar: sin estas reglas, las rutas
+                // heredadas darían 404 en producción sin ninguna señal.
                 const file = fileURLToPath(new URL('./.vercel/output/config.json', import.meta.url));
-                if (!fs.existsSync(file)) return;
+                if (!fs.existsSync(file)) {
+                    throw new Error(`legacy-redirects: no existe ${file}; ¿cambió el adaptador de Vercel?`);
+                }
                 const config = JSON.parse(fs.readFileSync(file, 'utf-8'));
                 const rules = Object.entries(LEGACY_REDIRECTS).map(([from, to]) => ({
                     src: `^${from}/?$`,
@@ -140,8 +144,12 @@ function legacyRedirects() {
                     status: 301,
                     caseSensitive: true,
                 }));
-                const wellKnown = config.routes.findIndex((/** @type {any} */ r) => r.src === '^/\\.well-known(?:/.*)?$');
-                config.routes.splice(wellKnown + 1, 0, ...rules);
+                // Antes de la primera regla de redirección (la 308 de barra final).
+                const firstRedirect = config.routes.findIndex((/** @type {any} */ r) => r.status >= 300 && r.status < 400);
+                if (firstRedirect === -1) {
+                    throw new Error('legacy-redirects: no se encontró la regla 308 de barra final en config.json');
+                }
+                config.routes.splice(firstRedirect, 0, ...rules);
                 fs.writeFileSync(file, JSON.stringify(config, null, '\t'));
             },
         },
