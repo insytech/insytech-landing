@@ -1,5 +1,6 @@
 ---
 title: "Sistema MES en Monterrey: trazabilidad para plantas de Nuevo León"
+seoTitle: "Sistema MES en Monterrey para plantas de Nuevo León"
 description: "Qué resuelve un sistema MES en Monterrey, qué exigen los OEM de Nuevo León en trazabilidad de piezas y qué equipos necesitas en piso. Agenda un diagnóstico."
 pubDate: 2026-08-28
 author: "rene-andrade"

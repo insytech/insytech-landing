@@ -1,5 +1,6 @@
 ---
 title: "Trazabilidad industrial y sistemas MES: guía práctica para tu planta"
+seoTitle: "Trazabilidad industrial y sistemas MES: guía práctica"
 description: "Guía de trazabilidad industrial y sistemas MES en México: cómo capturar el dato en piso, reducir scrap, medir OEE y arrancar sin frenar tu producción."
 pubDate: 2026-07-20
 author: "rene-andrade"

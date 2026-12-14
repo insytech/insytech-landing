@@ -1,5 +1,6 @@
 ---
 title: "Desarrollo de software a la medida para la industria: guía para tu primer proyecto"
+seoTitle: "Software industrial a la medida: guía práctica"
 description: "Guía de desarrollo de software a la medida para la industria en México: cuándo conviene, cómo se integra con MES y ERP, costos y cómo medir el ROI."
 pubDate: 2026-07-20
 author: "edgar-olivan"

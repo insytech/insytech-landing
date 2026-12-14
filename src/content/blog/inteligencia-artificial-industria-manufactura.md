@@ -1,5 +1,6 @@
 ---
 title: "Inteligencia artificial en la industria: casos reales de IA en manufactura"
+seoTitle: "IA en manufactura: casos reales en la industria"
 description: "Guía honesta de inteligencia artificial en la industria: qué casos de IA en manufactura dan retorno, qué datos necesitas y cómo empezar sin gran presupuesto."
 pubDate: 2026-07-20
 author: "edgar-olivan"

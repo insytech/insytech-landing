@@ -1,5 +1,6 @@
 ---
 title: "Computer vision para empresas: guía práctica para tu primer proyecto"
+seoTitle: "Computer vision para empresas: guía práctica"
 description: "Guía de computer vision para empresas en México: qué problemas resuelve, cómo es un proyecto típico, qué hardware implica y cómo medir el ROI."
 pubDate: 2026-07-16
 author: "edgar-olivan"

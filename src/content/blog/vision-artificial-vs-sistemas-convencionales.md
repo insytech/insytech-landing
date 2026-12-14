@@ -1,6 +1,7 @@
 ---
 title: "¿Es cara la visión artificial? El costo oculto de los sistemas convencionales"
-description: "Muchas empresas posponen la visión artificial por miedo al costo. Descubre por qué los sistemas de visión convencionales encarecen el proyecto y cómo un enfoque con IA lo vuelve accesible y rentable para tu planta en México."
+seoTitle: "¿Es cara la visión artificial? El costo oculto"
+description: "¿La visión artificial es cara? Por qué los sistemas de visión convencionales encarecen el proyecto y cómo un enfoque con IA lo vuelve rentable en tu planta."
 pubDate: 2026-07-21
 author: "edgar-olivan"
 category: "vision"

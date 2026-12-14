@@ -1,5 +1,6 @@
 ---
 title: "Cómo elegir un proveedor de automatización inteligente: 10 preguntas clave"
+seoTitle: "Cómo elegir proveedor de automatización: 10 preguntas"
 description: "Checklist para evaluar a un proveedor de automatización inteligente: integración PLC/SCADA/ERP, soporte local, propiedad del código y escalabilidad."
 pubDate: 2026-07-16
 author: "rene-andrade"
