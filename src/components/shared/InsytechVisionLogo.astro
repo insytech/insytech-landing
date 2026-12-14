@@ -37,30 +37,30 @@ const config = sizeConfig[size];
 ---
 
 <div class={`flex items-center ${config.gap}`}>
+    <!-- Icono Isométrico Insytech -->
     {showIcon && (
-        <!-- Icono Isométrico Insytech -->
         <svg 
             class={config.icon} 
             viewBox="0 0 100 100" 
             fill="none" 
             xmlns="http://www.w3.org/2000/svg"
         >
-            <!-- Sombra/fondo sutil -->
+            {/* Sombra/fondo sutil */}
             <path 
                 d="M50 15L85 35V75L50 95L15 75V35L50 15Z" 
                 class="fill-gray-200 dark:fill-gray-800 opacity-20"
             />
-            <!-- Plano superior - Cyan claro -->
+            {/* Plano superior - Cyan claro */}
             <path 
                 d="M50 15L85 35L50 55L15 35L50 15Z" 
                 fill="#00B5E2"
             />
-            <!-- Plano derecho - Azul medio -->
+            {/* Plano derecho - Azul medio */}
             <path 
                 d="M50 55L85 35V75L50 95V55Z" 
                 fill="#005EB8"
             />
-            <!-- Plano izquierdo - Azul oscuro -->
+            {/* Plano izquierdo - Azul oscuro */}
             <path 
                 d="M15 35L50 55V95L15 75V35Z" 
                 fill="#001489"

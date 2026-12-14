@@ -46,15 +46,17 @@ type Lead = {
  * so a retry would create a duplicate lead.
  *
  * Each skip gets its own fixed CRM_SKIP_* label, so "why are no leads
- * arriving" is answered by a grep of the Vercel logs instead of a reading.
+ * arriving" is answered by a grep of the container logs (Dokploy) instead of
+ * a reading.
  */
 async function sendToCrm(lead: Lead): Promise<void> {
     const url = env("CRM_LEAD_URL");
     const key = env("CRM_LEAD_KEY");
     if (!url || !key) {
-        // Both vars are scoped to Production ONLY in Vercel, deliberately: a
-        // preview deploy falls through here, so it can never create real leads
-        // in the production CRM. Copying them to Preview breaks that.
+        // Both vars are set ONLY on the production app in Dokploy, deliberately:
+        // any other deploy (a test app, a local container) falls through here,
+        // so it can never create real leads in the production CRM. Copying
+        // them to another app breaks that.
         // Loudest of the skips: it drops 100% of leads, not an edge case.
         console.error("[lead] CRM_SKIP_UNCONFIGURED: CRM_LEAD_URL/CRM_LEAD_KEY unset");
         return;

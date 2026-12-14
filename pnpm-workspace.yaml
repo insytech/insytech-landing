@@ -7,11 +7,11 @@ allowBuilds:
   sharp: true
   msw: false
 
-# Build-time-only transitive deps of @astrojs/vercel -> @vercel/nft. The adapter
-# is already on its latest version, so these advisories can only be closed by
-# forcing the patched releases. None of these ship to the browser.
+
+# Parches de dependencias transitivas de astro (pnpm audit --prod), sin cambiar
+# de versión mayor. Quitar cada una cuando astro traiga la versión corregida.
 overrides:
-  tar: "^7.5.7"
-  fast-uri: "^3.1.1"
-  picomatch: "^4.0.4"
-  path-to-regexp: "^8.4.1"
+  undici@8: ^8.12.2
+  cross-spawn@7: ^7.1.1
+  source-map-js@1: ^1.2.2
+  zod@4: ^4.6.7
