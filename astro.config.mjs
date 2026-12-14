@@ -1,7 +1,7 @@
 // @ts-check
 import { defineConfig } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
-import vercel from '@astrojs/vercel';
+import node from '@astrojs/node';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import { execFileSync } from 'node:child_process';
@@ -110,52 +110,6 @@ for (const file of fs.readdirSync(pagesDir, { recursive: true })) {
     if (lastmod) pageLastmod.set(url, lastmod);
 }
 
-// Rutas heredadas -> destino, servidas como 301 reales por Vercel.
-// No se usa `redirects` de Astro: con trailingSlash 'always', @vercel/routing-utils
-// descarta esas reglas y solo deja la 308 de barra final, así que /automatizacion
-// acababa en 404. Las páginas con <meta refresh> que las sustituían respondían 200,
-// y Bing las contaba como páginas con título corto y sin contenido.
-// caseSensitive es obligatorio: Vercel compara sin distinguir mayúsculas, y
-// '/Contact/' -> '/contact/' sin él redirigiría /contact/ a sí misma en bucle.
-const LEGACY_REDIRECTS = {
-    '/automatizacion': '/control/',
-    '/Contact': '/contact/',
-    '/Privacy': '/privacy/',
-};
-
-/** @returns {import('astro').AstroIntegration} */
-function legacyRedirects() {
-    return {
-        name: 'insytech-legacy-redirects',
-        hooks: {
-            // Corre después del adaptador, que ya escribió config.json. Las reglas
-            // van antes de la 308 de barra final para resolver en un solo salto.
-            'astro:build:done': () => {
-                // Falla el build en vez de callar: sin estas reglas, las rutas
-                // heredadas darían 404 en producción sin ninguna señal.
-                const file = fileURLToPath(new URL('./.vercel/output/config.json', import.meta.url));
-                if (!fs.existsSync(file)) {
-                    throw new Error(`legacy-redirects: no existe ${file}; ¿cambió el adaptador de Vercel?`);
-                }
-                const config = JSON.parse(fs.readFileSync(file, 'utf-8'));
-                const rules = Object.entries(LEGACY_REDIRECTS).map(([from, to]) => ({
-                    src: `^${from}/?$`,
-                    headers: { Location: to },
-                    status: 301,
-                    caseSensitive: true,
-                }));
-                // Antes de la primera regla de redirección (la 308 de barra final).
-                const firstRedirect = config.routes.findIndex((/** @type {any} */ r) => r.status >= 300 && r.status < 400);
-                if (firstRedirect === -1) {
-                    throw new Error('legacy-redirects: no se encontró la regla 308 de barra final en config.json');
-                }
-                config.routes.splice(firstRedirect, 0, ...rules);
-                fs.writeFileSync(file, JSON.stringify(config, null, '\t'));
-            },
-        },
-    };
-}
-
 // https://astro.build/config
 export default defineConfig({
     site: 'https://insytech.mx',
@@ -163,7 +117,10 @@ export default defineConfig({
     // Una sola URL canónica por página: /software (sin barra) redirige 308 a /software/.
     // Antes ambas devolvían 200 y GSC las indexaba por separado, partiendo las señales.
     trailingSlash: 'always',
-    adapter: vercel(),
+    // Standalone: el build deja dist/server/entry.mjs, que server/server.mjs
+    // importa sin arrancarlo para poner delante los 301 heredados, la 308 de
+    // barra final y los headers de seguridad (ver server/routing.mjs).
+    adapter: node({ mode: 'standalone' }),
     vite: {
         plugins: [tailwindcss()],
         // Estas dependencias las montan islas que Vite solo descubre al navegar
@@ -197,6 +154,5 @@ export default defineConfig({
                 return lastmod ? { ...item, lastmod } : item;
             },
         }),
-        legacyRedirects(),
     ],
 });
