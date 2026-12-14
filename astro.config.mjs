@@ -121,6 +121,13 @@ export default defineConfig({
     // importa sin arrancarlo para poner delante los 301 heredados, la 308 de
     // barra final y los headers de seguridad (ver server/routing.mjs).
     adapter: node({ mode: 'standalone' }),
+    // Traefik termina TLS y reenvía HTTP con X-Forwarded-Proto/Host. Desde Astro 7.5
+    // esos headers solo se respetan para los dominios listados aquí; sin esto la
+    // petición se ve como http:// y el chequeo de Origin de /api/lead/ responde 403
+    // a todos los leads reales (lo cubre tests/server.test.mjs).
+    security: {
+        allowedDomains: [{ protocol: 'https', hostname: 'insytech.mx' }],
+    },
     vite: {
         plugins: [tailwindcss()],
         // Estas dependencias las montan islas que Vite solo descubre al navegar
