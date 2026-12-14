@@ -48,6 +48,12 @@ const server = http.createServer((req, res) => {
     handler(req, res);
 });
 
+// Above Traefik's 90 s backend idle timeout: if Node closed a pooled socket
+// first, Traefik could reuse it mid-close and answer 502, and a POST /api/lead/
+// is not retried.
+server.keepAliveTimeout = 95_000;
+server.headersTimeout = 96_000;
+
 server.listen(port, host, () => console.log(`insytech-landing listening on http://${host}:${port}`));
 
 /* Node as PID 1 gets no default signal handling, so `docker stop` would wait

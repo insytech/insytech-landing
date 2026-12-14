@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { request } from 'node:http';
 import { createServer } from 'node:net';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -199,6 +200,29 @@ describe('POST /api/lead/', () => {
         assert.equal(res.status, 204);
         await new Promise((resolve) => setTimeout(resolve, 100));
         assert.match(output, /CRM_SKIP_UNCONFIGURED/);
+    });
+
+    // Production shape: Traefik terminates TLS and forwards plain HTTP with the
+    // public Host; the browser sends the https apex as Origin.
+    test('same-origin lead behind the TLS proxy -> 204', async () => {
+        // fetch() cannot set Host, so this goes through node:http.
+        const body = JSON.stringify({ page: '/contact/', name: 'Test', email: 'test@example.com' });
+        const status = await new Promise((resolve, reject) => {
+            const req = request(`${base}/api/lead/`, {
+                method: 'POST',
+                headers: {
+                    'content-type': 'application/json',
+                    'content-length': Buffer.byteLength(body),
+                    host: 'insytech.mx',
+                    origin: 'https://insytech.mx',
+                    'x-forwarded-proto': 'https',
+                    'x-forwarded-host': 'insytech.mx',
+                },
+            }, (res) => { res.resume(); resolve(res.statusCode); });
+            req.on('error', reject);
+            req.end(body);
+        });
+        assert.equal(status, 204);
     });
 
     test('POST /api/lead (no slash) -> 308, which keeps the method', async () => {
