@@ -225,9 +225,41 @@ describe('POST /api/lead/', () => {
         assert.equal(status, 204);
     });
 
+    test('a spoofed X-Forwarded-Host cannot make a foreign Origin same-origin -> 403', async () => {
+        const body = JSON.stringify({ page: '/contact/', name: 'Test', email: 'test@example.com' });
+        const status = await new Promise((resolve, reject) => {
+            const req = request(`${base}/api/lead/`, {
+                method: 'POST',
+                headers: {
+                    'content-type': 'application/json',
+                    'content-length': Buffer.byteLength(body),
+                    host: 'insytech.mx',
+                    origin: 'https://evil.example',
+                    'x-forwarded-proto': 'https',
+                    'x-forwarded-host': 'evil.example',
+                },
+            }, (res) => { res.resume(); resolve(res.statusCode); });
+            req.on('error', reject);
+            req.end(body);
+        });
+        assert.equal(status, 403);
+    });
+
     test('POST /api/lead (no slash) -> 308, which keeps the method', async () => {
         const res = await get('/api/lead', { method: 'POST', body: '{}' });
         assert.equal(res.status, 308);
         assert.equal(res.headers.get('location'), '/api/lead/');
+    });
+});
+
+describe('rendered copy', () => {
+    // Astro 7.5 keeps text-node whitespace that 7.2 dropped, so a period on its
+    // own line after </a> shows up as "aviso de privacidad ." to visitors.
+    test('no punctuation is split from a preceding inline element', () => {
+        const pages = readdirSync(CLIENT, { recursive: true }).filter((f) => String(f).endsWith('.html'));
+        for (const page of pages) {
+            const html = readFileSync(new URL(String(page), CLIENT), 'utf8');
+            assert.doesNotMatch(html, /<\/(a|strong|em|span|b|code)>\s*\n\s+[.,;:)!?]/, String(page));
+        }
     });
 });
