@@ -1,5 +1,6 @@
 ---
 title: "Automatización industrial en Monterrey: qué se automatiza y cómo se ejecuta por proyecto"
+seoTitle: "Automatización industrial en Monterrey por proyecto"
 description: "Automatización industrial en Monterrey: qué se automatiza en el corredor de Nuevo León y cómo se ejecuta un proyecto llave en mano. Agenda tu diagnóstico."
 pubDate: 2026-08-28
 author: "rene-andrade"

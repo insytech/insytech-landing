@@ -1,5 +1,6 @@
 ---
 title: "Mercado de visión artificial en México 2026: qué saber antes de invertir"
+seoTitle: "Mercado de visión artificial en México 2026"
 description: "Panorama 2026 del mercado de visión artificial en México: qué lo impulsa, qué sectores lo adoptan, casos de uso y cómo elegir proveedor antes de invertir."
 pubDate: 2026-07-24
 author: "edgar-olivan"

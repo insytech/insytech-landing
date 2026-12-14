@@ -1,6 +1,7 @@
 ---
 title: "Automatización y control industrial: guía práctica 2026"
-description: "Qué es la automatización y control industrial, cuándo conviene, cómo se integran PLC, HMI y SCADA y cómo medir el ROI. Guía de ingenieros en Monterrey."
+seoTitle: "Automatización y control industrial: qué es y cómo funciona"
+description: "Qué es la automatización y control industrial: lazo abierto y cerrado, PID, PLC, HMI y SCADA, cuándo conviene automatizar y cómo medir el ROI. Guía 2026."
 pubDate: 2026-07-20
 updatedDate: 2026-12-09
 author: "rene-andrade"

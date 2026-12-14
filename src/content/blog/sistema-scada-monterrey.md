@@ -1,5 +1,6 @@
 ---
 title: "Sistema SCADA en Monterrey: cómo elegir plataforma e integrador"
+seoTitle: "Sistema SCADA en Monterrey: plataforma e integrador"
 description: "Guía para elegir un sistema SCADA en Monterrey: qué resuelve en piso de planta, cómo comparar Ignition, Aveva y WinCC, y por qué conviene un integrador local."
 pubDate: 2026-08-28
 author: "edgar-olivan"

@@ -1,5 +1,6 @@
 ---
 title: "Visión artificial en Monterrey: aplicaciones reales en la industria regia"
+seoTitle: "Visión artificial en Monterrey: aplicaciones reales"
 description: "Cómo se usa la visión artificial en Monterrey y Nuevo León: aplicaciones en automotriz, metalmecánica y línea blanca, y la ventaja de un proveedor local."
 pubDate: 2026-07-16
 author: "edgar-olivan"

@@ -158,6 +158,9 @@ const tooltipText =
             method: "whatsapp",
             link_url: url,
         });
+        // Own event so Google Ads can import WhatsApp alone as a conversion:
+        // GA4 imports by event name and cannot filter contact_click by method.
+        (window as any).gtag?.("event", "whatsapp_click", { link_url: url });
         window.open(url, "_blank", "noopener");
     }
 

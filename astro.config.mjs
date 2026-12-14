@@ -110,6 +110,52 @@ for (const file of fs.readdirSync(pagesDir, { recursive: true })) {
     if (lastmod) pageLastmod.set(url, lastmod);
 }
 
+// Rutas heredadas -> destino, servidas como 301 reales por Vercel.
+// No se usa `redirects` de Astro: con trailingSlash 'always', @vercel/routing-utils
+// descarta esas reglas y solo deja la 308 de barra final, así que /automatizacion
+// acababa en 404. Las páginas con <meta refresh> que las sustituían respondían 200,
+// y Bing las contaba como páginas con título corto y sin contenido.
+// caseSensitive es obligatorio: Vercel compara sin distinguir mayúsculas, y
+// '/Contact/' -> '/contact/' sin él redirigiría /contact/ a sí misma en bucle.
+const LEGACY_REDIRECTS = {
+    '/automatizacion': '/control/',
+    '/Contact': '/contact/',
+    '/Privacy': '/privacy/',
+};
+
+/** @returns {import('astro').AstroIntegration} */
+function legacyRedirects() {
+    return {
+        name: 'insytech-legacy-redirects',
+        hooks: {
+            // Corre después del adaptador, que ya escribió config.json. Las reglas
+            // van antes de la 308 de barra final para resolver en un solo salto.
+            'astro:build:done': () => {
+                // Falla el build en vez de callar: sin estas reglas, las rutas
+                // heredadas darían 404 en producción sin ninguna señal.
+                const file = fileURLToPath(new URL('./.vercel/output/config.json', import.meta.url));
+                if (!fs.existsSync(file)) {
+                    throw new Error(`legacy-redirects: no existe ${file}; ¿cambió el adaptador de Vercel?`);
+                }
+                const config = JSON.parse(fs.readFileSync(file, 'utf-8'));
+                const rules = Object.entries(LEGACY_REDIRECTS).map(([from, to]) => ({
+                    src: `^${from}/?$`,
+                    headers: { Location: to },
+                    status: 301,
+                    caseSensitive: true,
+                }));
+                // Antes de la primera regla de redirección (la 308 de barra final).
+                const firstRedirect = config.routes.findIndex((/** @type {any} */ r) => r.status >= 300 && r.status < 400);
+                if (firstRedirect === -1) {
+                    throw new Error('legacy-redirects: no se encontró la regla 308 de barra final en config.json');
+                }
+                config.routes.splice(firstRedirect, 0, ...rules);
+                fs.writeFileSync(file, JSON.stringify(config, null, '\t'));
+            },
+        },
+    };
+}
+
 // https://astro.build/config
 export default defineConfig({
     site: 'https://insytech.mx',
@@ -151,10 +197,6 @@ export default defineConfig({
                 return lastmod ? { ...item, lastmod } : item;
             },
         }),
+        legacyRedirects(),
     ],
-    // ponytail: las redirecciones heredadas viven en public/*/index.html, no aquí.
-    // Con trailingSlash 'always' el adaptador de Vercel emite la regla 308 de barra final
-    // ANTES que los 301 de `redirects`, así que '/automatizacion' se convertía en
-    // '/automatizacion/' y ya no coincidía con ningún 301 -> 404. El handle de filesystem
-    // corre después de ambas reglas, por eso las páginas estáticas sí funcionan.
 });
