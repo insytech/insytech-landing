@@ -1,0 +1,7 @@
+README.md
+docker-compose.yml
+scripts/
+# Dokploy writes the compose secrets to a dotenv file next to docker-compose.yml:
+# keep them out of the build context.
+.env
+.env.*

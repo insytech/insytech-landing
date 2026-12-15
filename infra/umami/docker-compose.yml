@@ -1,0 +1,51 @@
+# Stats Insytech (Umami 3.5.1 + Insytech branding) on Dokploy.
+#
+# Same as the production raw compose (Dokploy compose "Umami", appName umami-2bgur5)
+# except the umami service is built from ./Dockerfile instead of pulling
+# ghcr.io/umami-software/umami:3.5.1. Service names, env var references,
+# healthchecks and the database volume are unchanged. No host ports are published:
+# Dokploy's Traefik routes stats.insytech.mx to umami:3000.
+# Secrets (POSTGRES_PASSWORD, APP_SECRET, TWO_FACTOR_ENCRYPTION_KEY) live in the
+# Dokploy environment tab, never in this repository.
+services:
+  umami:
+    build: .
+    image: umami-insytech:3.5.1
+    pull_policy: build
+    environment:
+      DATABASE_URL: postgresql://umami:${POSTGRES_PASSWORD:?}@umami-db:5432/umami
+      APP_SECRET: ${APP_SECRET:?}
+      TWO_FACTOR_ENCRYPTION_KEY: ${TWO_FACTOR_ENCRYPTION_KEY:?}
+      DISABLE_TELEMETRY: "1"
+      TRACKER_SCRIPT_NAME: insights.js
+    depends_on:
+      umami-db:
+        condition: service_healthy
+    init: true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:3000/api/heartbeat').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+  umami-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: umami
+      POSTGRES_USER: umami
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - umami-db-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U umami -d umami"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+volumes:
+  umami-db-data:
+    # Pin the real Docker volume name. Dokploy runs `docker compose -p umami-2bgur5`,
+    # so the raw compose created "umami-2bgur5_umami-db-data". An explicit name keeps
+    # it the same volume even if the project name or compose path ever changes.
+    name: umami-2bgur5_umami-db-data
