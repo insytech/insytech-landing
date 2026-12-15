@@ -8,9 +8,16 @@ export interface Props {
      *  primario azul sería invisible sobre los paneles de /ai/, que van sobre
      *  #001489, y el secundario deja el fondo transparente. */
     variant: "primary" | "secondary" | "inverse";
+    /** Evento de Umami al hacer clic (data-umami-event), p. ej. "cta_click".
+     *  Sin él no se renderiza ningún atributo de Umami. */
+    umamiEvent?: string;
+    /** Sección del CTA (data-umami-event-location). La página ya la registra
+     *  Umami con el evento, así que basta con nombrar la sección. */
+    umamiLocation?: string;
 }
 
-const { href, text, className, variant } = Astro.props;
+const { href, text, className, variant, umamiEvent, umamiLocation } =
+    Astro.props;
 
 const getThemeStyle = (variant: "primary" | "secondary" | "inverse") => {
     if (variant === "primary") {
@@ -48,6 +55,8 @@ const getTextColor = (variant: "primary" | "secondary" | "inverse") => {
 
 <a
     href={href}
+    data-umami-event={umamiEvent}
+    data-umami-event-location={umamiEvent ? umamiLocation : undefined}
     class={`btn-link group inline-flex items-center justify-center px-6 py-3 rounded-full outline-none relative overflow-hidden border
                     after:absolute after:inset-x-0 after:aspect-square after:origin-center after:rounded-full after:top-0 after:left-0 after:bg-[#172554]
                     ${getThemeStyle(variant)} ${className}`}

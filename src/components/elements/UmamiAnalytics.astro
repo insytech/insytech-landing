@@ -1,0 +1,27 @@
+---
+// Umami autoalojado en stats.insytech.mx, en paralelo a GA4. El ID del sitio es
+// público (va en cada página), así que llega como build arg igual que
+// PUBLIC_GA_ID. Vacío significa que no se pide el tracker.
+//
+// data-domains: solo cuenta en insytech.mx; localhost, la vista previa y
+// cualquier copia del HTML en otro host no envían nada.
+// Sin data-do-not-track: Umami no usa cookies ni identifica a nadie, y la
+// cabecera DNT ya está en desuso en los navegadores.
+// Exclusión interna: GoogleAnalytics.astro pone localStorage['umami.disabled']
+// con /?interno=1 y la quita con /?interno=0.
+// Script externo y no inline: la CSP lo permite por host (stats.insytech.mx), sin
+// hash que mantener.
+const WEBSITE_ID = import.meta.env.PUBLIC_UMAMI_WEBSITE_ID;
+---
+
+{
+    WEBSITE_ID && (
+        <script
+            is:inline
+            defer
+            src="https://stats.insytech.mx/insights.js"
+            data-website-id={WEBSITE_ID}
+            data-domains="insytech.mx"
+        />
+    )
+}

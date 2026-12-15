@@ -6,7 +6,10 @@ import BtnLink from "../shared/BtnLink.astro";
 // ponytail: sin props. Si algún post necesita un cierre distinto, se añaden entonces.
 ---
 
+<!-- data-post-cta: un clic en su enlace cuenta como lectura de la guía
+     (guide_read, src/scripts/guideRead.ts) además de cta_click. -->
 <aside
+    data-post-cta
     class="mt-16 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/60 p-6 sm:p-8"
 >
     <p
@@ -25,6 +28,8 @@ import BtnLink from "../shared/BtnLink.astro";
     <BtnLink
                         href="/contact/"
                         text="Escríbenos tu caso"
+                        umamiEvent="cta_click"
+                        umamiLocation="post_cta"
                         variant="primary"
                         className="px-6 py-3"
                     />

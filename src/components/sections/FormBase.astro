@@ -141,6 +141,8 @@ import Paragraph from "../shared/Paragraph.astro";
 </form>
 
 <script>
+    import { track } from "../../scripts/umami";
+
     document.addEventListener("DOMContentLoaded", () => {
         const form = document.getElementById("contact-form");
         if (!form) return;
@@ -234,7 +236,13 @@ import Paragraph from "../shared/Paragraph.astro";
                         website,
                         page: source,
                     }),
-                }).catch(() => {});
+                })
+                    // El evento de lead de Umami sale solo cuando /api/lead/
+                    // responde 2xx: nunca al hacer clic ni si la ruta falla.
+                    .then((res) => {
+                        if (res.ok) track("lead_submit", { form_location: source });
+                    })
+                    .catch(() => {});
 
                 (form as HTMLFormElement).reset();
                 (window as any).gtag?.("event", "generate_lead", {

@@ -91,6 +91,9 @@ const GA_CONNECT = [
     'https://*.google.com',
     'https://*.google.com.mx',
 ];
+// Umami, self-hosted: the tracker (insights.js) and its beacon (/api/send) both
+// live on this one host, so it only needs script-src and connect-src.
+const UMAMI = 'https://stats.insytech.mx';
 const GA_IMG = ['https://*.google-analytics.com', 'https://*.googletagmanager.com', 'https://*.g.doubleclick.net', 'https://*.google.com', 'https://*.google.com.mx'];
 
 /**
@@ -105,6 +108,7 @@ export function securityHeaders({ scriptHashes, handlerHashes }) {
             ...(handlerHashes.length ? ["'unsafe-hashes'", ...handlerHashes] : []),
             ...scriptHashes,
             'https://www.googletagmanager.com',
+            UMAMI,
         ].join(' '),
         // 'unsafe-inline' stays for styles only: the markup carries hundreds of
         // style="" attributes (React islands, Astro) and a hash cannot cover
@@ -114,7 +118,7 @@ export function securityHeaders({ scriptHashes, handlerHashes }) {
         // blob: for three.js textures; transparenttextures for one background.
         ["img-src 'self' data: blob: https://www.transparenttextures.com", ...GA_IMG].join(' '),
         // Web3Forms sends the mail from the browser (FormBase.astro); /api/lead/ is 'self'.
-        ["connect-src 'self' https://api.web3forms.com", ...GA_CONNECT].join(' '),
+        ["connect-src 'self' https://api.web3forms.com", ...GA_CONNECT, UMAMI].join(' '),
         "media-src 'self'",
         // The Google Maps embed on /contact/.
         'frame-src https://www.google.com',

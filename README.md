@@ -55,14 +55,27 @@ Producción corre en el VPS de Insytech con Dokploy: una imagen Docker detrás d
 - `server/server.mjs` es la entrada: aplica los 301 heredados (`LEGACY_REDIRECTS` en `server/routing.mjs`), la 308 de barra final, los headers de seguridad y la CSP. Después delega en el handler de Astro, que sirve los estáticos (`/_astro/*` inmutable un año) y la página 404.
 - Variables:
   - `PUBLIC_GA_ID`: build arg, porque se incrusta en el HTML y es pública.
+  - `PUBLIC_UMAMI_WEBSITE_ID`: build arg con el website ID de Umami (stats.insytech.mx). También es público. En Dokploy va en los build args de la app; vacío significa que no se carga el tracker.
   - `CRM_LEAD_URL` y `CRM_LEAD_KEY`: van en el runtime y se configuran en Dokploy, solo en la app de producción.
 
 ```bash
-docker build --build-arg PUBLIC_GA_ID=G-XXXXXXXXXX -t insytech-landing .
+docker build --build-arg PUBLIC_GA_ID=G-XXXXXXXXXX --build-arg PUBLIC_UMAMI_WEBSITE_ID=<uuid> -t insytech-landing .
 docker run --rm -p 127.0.0.1:4321:4321 insytech-landing
 ```
 
 **`<lastmod>` del sitemap.** La imagen se construye sin historia de git, así que la fecha de las páginas que no son del blog sale de `src/data/page-lastmod.json`, que está en el repo. Cuando cambies una página que no es del blog (o un post, que mueve `/blog/`), corre `pnpm lastmod` en un clon completo antes de hacer commit e incluye el JSON. Si se te olvida, `pnpm test` falla y lista las páginas desactualizadas. Los posts toman la fecha de su frontmatter.
+
+## 📊 Analítica (GA4 y Umami)
+
+GA4 y Umami miden en paralelo. Umami corre autoalojado en `https://stats.insytech.mx` (tracker `/insights.js`, `src/components/elements/UmamiAnalytics.astro`), sin cookies, y solo cuenta en `insytech.mx` (`data-domains`), así que localhost y las vistas previas no envían nada.
+
+Eventos de Umami:
+
+- `cta_click`: clic en un CTA principal, con `location` (`navbar`, `hero`, `cta_section`, `post_cta`...). Se marca con las props `umamiEvent`/`umamiLocation` de `BtnLink` o con `data-umami-event` en el enlace.
+- `guide_read`: lectura de una guía del blog, una vez por vista: llegar al final del artículo (`trigger: end`) o clic en su CTA de cierre (`trigger: cta`), con el `slug` (`src/scripts/guideRead.ts`).
+- `lead_submit`: solo cuando `/api/lead/` responde 2xx después de enviar el formulario (`FormBase.astro`), con `form_location`.
+
+**Tráfico interno.** Cada persona del equipo abre una vez `https://insytech.mx/?interno=1` en cada navegador (oficina, casa, celular). Eso marca el navegador para GA4 (`traffic_type=internal`, que descarta el filtro "Internal traffic") y pone `localStorage['umami.disabled'] = '1'`, la exclusión que documenta Umami. `/?interno=0` quita las dos marcas. localhost cuenta como interno en GA4. La bandera vive en `GoogleAnalytics.astro`, así que requiere `PUBLIC_GA_ID` en el build.
 
 ## 🌟 Características
 

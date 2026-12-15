@@ -81,6 +81,8 @@ function assertSecurityHeaders(res, label) {
     const csp = res.headers.get('content-security-policy') ?? '';
     assert.match(csp, /frame-ancestors 'none'/, `${label}: CSP frame-ancestors`);
     assert.match(csp, /script-src [^;]*https:\/\/www\.googletagmanager\.com/, `${label}: CSP allows gtag.js`);
+    assert.match(csp, /script-src [^;]*https:\/\/stats\.insytech\.mx(?=[ ;]|$)/, `${label}: CSP allows the Umami tracker`);
+    assert.match(csp, /connect-src [^;]*https:\/\/stats\.insytech\.mx(?=[ ;]|$)/, `${label}: CSP allows the Umami beacon`);
     assert.match(res.headers.get('permissions-policy') ?? '', /camera=\(\).*microphone=\(\).*geolocation=\(\)/, `${label}: Permissions-Policy`);
 }
 
