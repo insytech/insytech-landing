@@ -22,6 +22,11 @@ COPY . .
 # Empty means no analytics snippet at all.
 ARG PUBLIC_GA_ID=""
 ENV PUBLIC_GA_ID=${PUBLIC_GA_ID}
+# Umami (stats.insytech.mx): website ID del sitio, también público. Vacío
+# significa que no se carga el tracker.
+#   docker build --build-arg PUBLIC_UMAMI_WEBSITE_ID=<uuid> .
+ARG PUBLIC_UMAMI_WEBSITE_ID=""
+ENV PUBLIC_UMAMI_WEBSITE_ID=${PUBLIC_UMAMI_WEBSITE_ID}
 RUN pnpm run build
 
 FROM base AS prod-deps

@@ -363,6 +363,14 @@ const breadcrumbSchema = {
                                 </>
                             )
                         }
+                        <!-- Final de la guía: al verse, Umami registra guide_read
+                             (src/scripts/guideRead.ts). -->
+                        <div
+                            data-guide-end
+                            data-guide-slug={post.id}
+                            aria-hidden="true"
+                        >
+                        </div>
                     </div>
                 </div>
 
@@ -475,6 +483,10 @@ const breadcrumbSchema = {
 </Layout>
 
 <script>
+    import { initGuideRead } from "../../scripts/guideRead";
+
+    initGuideRead();
+
     // Progress bar: turns itself off under prefers-reduced-motion (not just
     // hidden by CSS — it also skips the scroll listener).
     const progressFill = document.getElementById("reading-progress-fill");

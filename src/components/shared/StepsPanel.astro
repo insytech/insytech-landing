@@ -28,7 +28,8 @@ interface Props {
     steps: Step[];
     /** Columnas de la reja en escritorio: 2 para cuatro pasos, 3 para tres. */
     columns?: 2 | 3;
-    cta: { text: string; href: string };
+    /** `location` nombra el CTA en el evento cta_click de Umami. */
+    cta: { text: string; href: string; location?: string };
     note?: string;
 }
 
@@ -147,6 +148,8 @@ const gridCols = columns === 3 ? "md:grid-cols-3 md:gap-8 max-w-5xl" : "sm:grid-
                         text={cta.text}
                         variant="primary"
                         className="px-8 py-4 text-base"
+                        umamiEvent="cta_click"
+                        umamiLocation={cta.location ?? "cta_section"}
                     />
                 </div>
 
