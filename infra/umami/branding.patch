@@ -1,0 +1,281 @@
+diff --git a/src/app/(main)/MobileNav.tsx b/src/app/(main)/MobileNav.tsx
+index 276b61b..cc877c2 100644
+--- a/src/app/(main)/MobileNav.tsx
++++ b/src/app/(main)/MobileNav.tsx
+@@ -82,7 +82,7 @@ export function MobileNav() {
+       </MobileMenuButton>
+       <Row alignItems="center" justifyContent="center" flexGrow={1}>
+         <IconLabel icon={<Logo />} style={{ width: 'auto' }}>
+-          <Text weight="bold">umami</Text>
++          <Text weight="bold">Stats Insytech</Text>
+         </IconLabel>
+       </Row>
+     </Grid>
+diff --git a/src/app/(main)/SideNav.tsx b/src/app/(main)/SideNav.tsx
+index 298ebd7..df548a5 100644
+--- a/src/app/(main)/SideNav.tsx
++++ b/src/app/(main)/SideNav.tsx
+@@ -99,7 +99,7 @@ export function SideNav(props: any) {
+         >
+           {!isCollapsed && (
+             <IconLabel icon={<Logo />}>
+-              <Text weight="bold">umami</Text>
++              <Text weight="bold">Stats Insytech</Text>
+             </IconLabel>
+           )}
+           <PanelButton />
+diff --git a/src/app/(main)/admin/layout.tsx b/src/app/(main)/admin/layout.tsx
+index 34cdd0b..7918a05 100644
+--- a/src/app/(main)/admin/layout.tsx
++++ b/src/app/(main)/admin/layout.tsx
+@@ -11,7 +11,7 @@ export default function ({ children }) {
+ 
+ export const metadata: Metadata = {
+   title: {
+-    template: '%s | Admin | Umami',
+-    default: 'Admin | Umami',
++    template: '%s | Admin | Stats Insytech',
++    default: 'Admin | Stats Insytech',
+   },
+ };
+diff --git a/src/app/(main)/layout.tsx b/src/app/(main)/layout.tsx
+index 98fca4a..0b8ef2a 100644
+--- a/src/app/(main)/layout.tsx
++++ b/src/app/(main)/layout.tsx
+@@ -12,7 +12,7 @@ export default function ({ children }) {
+ 
+ export const metadata: Metadata = {
+   title: {
+-    template: '%s | Umami',
+-    default: 'Umami',
++    template: '%s | Stats Insytech',
++    default: 'Stats Insytech',
+   },
+ };
+diff --git a/src/app/(main)/settings/layout.tsx b/src/app/(main)/settings/layout.tsx
+index 4e773a3..44cbb1c 100644
+--- a/src/app/(main)/settings/layout.tsx
++++ b/src/app/(main)/settings/layout.tsx
+@@ -11,7 +11,7 @@ export default function ({ children }) {
+ 
+ export const metadata: Metadata = {
+   title: {
+-    template: '%s | Settings | Umami',
+-    default: 'Settings | Umami',
++    template: '%s | Settings | Stats Insytech',
++    default: 'Settings | Stats Insytech',
+   },
+ };
+diff --git a/src/app/(main)/settings/preferences/VersionSetting.tsx b/src/app/(main)/settings/preferences/VersionSetting.tsx
+index afca1de..168748f 100644
+--- a/src/app/(main)/settings/preferences/VersionSetting.tsx
++++ b/src/app/(main)/settings/preferences/VersionSetting.tsx
+@@ -4,5 +4,5 @@ import { Text } from '@umami/react-zen';
+ import { CURRENT_VERSION } from '@/lib/constants';
+ 
+ export function VersionSetting() {
+-  return <Text>{CURRENT_VERSION}</Text>;
++  return <Text>{`Powered by Umami ${CURRENT_VERSION}`}</Text>;
+ }
+diff --git a/src/app/(main)/websites/[websiteId]/layout.tsx b/src/app/(main)/websites/[websiteId]/layout.tsx
+index 733260f..2236731 100644
+--- a/src/app/(main)/websites/[websiteId]/layout.tsx
++++ b/src/app/(main)/websites/[websiteId]/layout.tsx
+@@ -28,7 +28,7 @@ export default async function ({
+ 
+ export const metadata: Metadata = {
+   title: {
+-    template: '%s | Umami',
+-    default: 'Websites | Umami',
++    template: '%s | Stats Insytech',
++    default: 'Websites | Stats Insytech',
+   },
+ };
+diff --git a/src/app/global.css b/src/app/global.css
+index 7e883d7..f5aecac 100644
+--- a/src/app/global.css
++++ b/src/app/global.css
+@@ -118,3 +118,9 @@ select:is(:-webkit-autofill, :autofill):focus {
+     font-size: 12px;
+   }
+ }
++
++/* Stats Insytech: pick the logo variant that matches the theme. */
++[data-theme='dark'] .insytech-logo-light,
++:root:not([data-theme='dark']) .insytech-logo-dark {
++  display: none;
++}
+diff --git a/src/app/layout.tsx b/src/app/layout.tsx
+index be92f67..ecfa1ad 100644
+--- a/src/app/layout.tsx
++++ b/src/app/layout.tsx
+@@ -40,8 +40,8 @@ export default async function ({ children }) {
+         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+         <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+         <link rel="manifest" href="/site.webmanifest" crossOrigin="use-credentials" />
+-        <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#5bbad5" />
+-        <meta name="msapplication-TileColor" content="#da532c" />
++        <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#035eb6" />
++        <meta name="msapplication-TileColor" content="#035eb6" />
+         <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)" />
+         <meta name="theme-color" content="#2f2f2f" media="(prefers-color-scheme: dark)" />
+         <meta name="robots" content="noindex,nofollow" />
+@@ -64,8 +64,8 @@ export async function generateMetadata(): Promise<Metadata> {
+   return {
+     metadataBase: getBaseUrl(headerStore),
+     title: {
+-      template: '%s | Umami',
+-      default: 'Umami',
++      template: '%s | Stats Insytech',
++      default: 'Stats Insytech',
+     },
+   };
+ }
+diff --git a/src/app/login/LoginForm.tsx b/src/app/login/LoginForm.tsx
+index 80dde56..25156db 100644
+--- a/src/app/login/LoginForm.tsx
++++ b/src/app/login/LoginForm.tsx
+@@ -5,13 +5,12 @@ import {
+   FormField,
+   FormSubmitButton,
+   Heading,
+-  Icon,
+   PasswordField,
+   TextField,
+ } from '@umami/react-zen';
+ import { useRouter } from 'next/navigation';
+ import { useMessages, useUpdateQuery } from '@/components/hooks';
+-import { Logo } from '@/components/svg';
++import { InsytechLogo } from '@/components/svg';
+ import { setClientAuthToken } from '@/lib/client';
+ import { consumeReturnUrl } from '@/lib/return-url';
+ import { setUser } from '@/store/app';
+@@ -38,10 +37,8 @@ export function LoginForm() {
+ 
+   return (
+     <Column justifyContent="center" alignItems="center" gap="6">
+-      <Icon size="lg">
+-        <Logo />
+-      </Icon>
+-      <Heading>umami</Heading>
++      <InsytechLogo height={48} />
++      <Heading>Stats</Heading>
+       <Form
+         onSubmit={handleSubmit}
+         error={getErrorMessage(error)}
+diff --git a/src/app/login/two-factor/LoginTwoFactorPage.tsx b/src/app/login/two-factor/LoginTwoFactorPage.tsx
+index 1811791..b0576b8 100644
+--- a/src/app/login/two-factor/LoginTwoFactorPage.tsx
++++ b/src/app/login/two-factor/LoginTwoFactorPage.tsx
+@@ -7,7 +7,6 @@ import {
+   FormField,
+   FormSubmitButton,
+   Heading,
+-  Icon,
+   Text,
+   TextField,
+ } from '@umami/react-zen';
+@@ -15,7 +14,7 @@ import { useRouter } from 'next/navigation';
+ import { useEffect, useRef, useState } from 'react';
+ import { OtpInput } from '@/components/common/OtpInput';
+ import { useMessages, useTwoFactorVerifyMutation } from '@/components/hooks';
+-import { Logo } from '@/components/svg';
++import { InsytechLogo } from '@/components/svg';
+ import { setClientAuthToken } from '@/lib/client';
+ import { consumeReturnUrl } from '@/lib/return-url';
+ import { setUser } from '@/store/app';
+@@ -90,10 +89,8 @@ export function LoginTwoFactorPage() {
+ 
+   return (
+     <Column justifyContent="center" alignItems="center" gap="6">
+-      <Icon size="lg">
+-        <Logo />
+-      </Icon>
+-      <Heading>umami</Heading>
++      <InsytechLogo height={48} />
++      <Heading>Stats</Heading>
+       <Column gap="4" style={{ minWidth: 300 }}>
+         <Heading size="xl">{t(labels.twoFactorLogin)}</Heading>
+         <Text>{t(messages.twoFactorLoginDescription)}</Text>
+diff --git a/src/app/share/[slug]/[[...path]]/ShareBranding.tsx b/src/app/share/[slug]/[[...path]]/ShareBranding.tsx
+index de45d1d..f003066 100644
+--- a/src/app/share/[slug]/[[...path]]/ShareBranding.tsx
++++ b/src/app/share/[slug]/[[...path]]/ShareBranding.tsx
+@@ -8,8 +8,8 @@ const TEXT_SIZE = { sm: 'sm', md: 'base', lg: 'lg' } as const;
+ 
+ export function ShareBranding({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
+   const share = useShare();
+-  const logoDomain = share?.whiteLabel?.domainName || 'https://umami.is';
+-  const logoName = share?.whiteLabel?.displayName || 'umami';
++  const logoDomain = share?.whiteLabel?.domainName || 'https://insytech.mx';
++  const logoName = share?.whiteLabel?.displayName || 'Stats Insytech';
+   const logoImage = share?.whiteLabel?.logoUrl;
+   const height = LOGO_SIZE[size];
+ 
+diff --git a/src/components/svg/InsytechLogo.tsx b/src/components/svg/InsytechLogo.tsx
+new file mode 100644
+index 0000000..672dec8
+--- /dev/null
++++ b/src/components/svg/InsytechLogo.tsx
+@@ -0,0 +1,23 @@
++// Stats Insytech: full horizontal Insytech logo (symbol + wordmark), copied from the
++// landing. The light-theme file has dark text, the dark-theme file white text; CSS in
++// src/app/global.css shows the one that matches <html data-theme>.
++export function InsytechLogo({ height = 48 }: { height?: number }) {
++  const base = process.env.basePath || '';
++  const style = { height, width: 'auto' };
++  return (
++    <>
++      <img
++        className="insytech-logo-light"
++        src={`${base}/insytech/logo-light.png`}
++        alt="Insytech"
++        style={style}
++      />
++      <img
++        className="insytech-logo-dark"
++        src={`${base}/insytech/logo-dark.png`}
++        alt="Insytech"
++        style={style}
++      />
++    </>
++  );
++}
+diff --git a/src/components/svg/Logo.tsx b/src/components/svg/Logo.tsx
+index eb9fdf5..821e28a 100644
+--- a/src/components/svg/Logo.tsx
++++ b/src/components/svg/Logo.tsx
+@@ -1,17 +1,19 @@
+ import type { SVGProps } from 'react';
+ 
++// Stats Insytech: the Insytech cube symbol, cropped from the landing's logo
++// (public/insytech/mark.png, 272x256). Wrapped in an <svg> so it keeps the sizing
++// of every <Icon> that renders <Logo />.
+ const SvgLogo = (props: SVGProps<SVGSVGElement>) => (
+   <svg
+     xmlns="http://www.w3.org/2000/svg"
+     width={20}
+     height={20}
+-    fill="currentColor"
+-    stroke="currentColor"
+-    viewBox="0 0 428 389.11"
++    viewBox="0 0 272 256"
++    role="img"
++    aria-label="Insytech"
+     {...props}
+   >
+-    <circle cx={214.15} cy={181} r={171} fill="none" strokeMiterlimit={10} strokeWidth={20} />
+-    <path d="M413 134.11H15.29a15 15 0 0 0-15 15v15.3C.12 168 0 171.52 0 175.11c0 118.19 95.81 214 214 214 116.4 0 211.1-92.94 213.93-208.67 0-.44.07-.88.07-1.33v-30a15 15 0 0 0-15-15Z" />
++    <image href={`${process.env.basePath || ''}/insytech/mark.png`} width={272} height={256} />
+   </svg>
+ );
+ export default SvgLogo;
+diff --git a/src/components/svg/index.ts b/src/components/svg/index.ts
+index 15721e5..df1c9a1 100644
+--- a/src/components/svg/index.ts
++++ b/src/components/svg/index.ts
+@@ -36,3 +36,4 @@ export { default as Tag } from './Tag';
+ export { default as Target } from './Target';
+ export { default as Visitor } from './Visitor';
+ export { default as Website } from './Website';
++export { InsytechLogo } from './InsytechLogo';

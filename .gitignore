@@ -49,3 +49,6 @@ odd/
 
 # Working files for design canvases (the canvas itself lives in the Artifact)
 .design/
+
+# Artefactos locales del arnés (vistas previas)
+.pi/
