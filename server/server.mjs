@@ -2,7 +2,7 @@
  * node:http server.
  *
  * The adapter still serves the static files (with the immutable cache header
- * on /_astro/*), renders /api/lead/ and answers unknown paths with the built
+ * on /_astro/*), renders the /api/ routes and answers unknown paths with the built
  * 404 page and status 404. In front of it this file applies what Vercel's
  * routing table used to: the legacy 301s, the trailing-slash 308 and the
  * security headers on every response (see routing.mjs).
