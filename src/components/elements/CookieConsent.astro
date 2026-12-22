@@ -10,7 +10,8 @@
 //
 // Ahora hay un solo script, un solo almacenamiento, y «Rechazar» apaga la
 // medición de verdad: GoogleAnalytics.astro lee esta misma clave antes de
-// cargar gtag y escucha el evento `cookie-consent` para cortar en caliente.
+// cargar gtag y escucha el evento `cookie-consent` para cortar en caliente;
+// UmamiAnalytics.astro la lee antes de cada envío.
 //
 // También se retiró el modal de preferencias con interruptores de «Funcionales»
 // y «Analíticas»: la única categoría que el sitio usa de verdad es la analítica,
@@ -31,11 +32,11 @@
                 Medimos cómo se usa este sitio
             </p>
             <p class="mt-1">
-                Usamos Google Analytics para saber qué páginas sirven y qué
-                contenido publicar. La medición empieza cuando entras; si la
-                rechazas, dejamos de medirte aquí mismo y en tus próximas
-                visitas. No usamos cookies de publicidad ni vendemos tu
-                navegación. Más detalle en el <a
+                Usamos Google Analytics y una herramienta propia para saber
+                qué páginas sirven y qué contenido publicar. La medición
+                empieza cuando entras; si la rechazas, dejamos de medirte
+                mientras este navegador recuerde tu decisión. Si llegas por un anuncio nuestro, recordamos cuál fue.
+                No vendemos tu navegación. Más detalle en el <a
                     href="/privacy/"
                     class="underline text-[#005EB8] dark:text-[#00B5E2]"
                     >aviso de privacidad</a

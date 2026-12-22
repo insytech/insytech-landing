@@ -61,6 +61,8 @@ Producción corre en el VPS de Insytech con Dokploy: una imagen Docker detrás d
 
 `/api/lead/` no llama al CRM y registra una etiqueta fija en el log cuando el envío no pasa la verificación (`CRM_SKIP_UNVERIFIED`, 422), cuando Cloudflare no responde (`CRM_SKIP_VERIFY_UNAVAILABLE`, 503) o cuando la empresa es nuestro propio dominio (`CRM_SKIP_OWN_DOMAIN`, 422). El correo de Web3Forms sale en todos los casos; sin token de Turnstile, el asunto empieza con `[Sin verificar]`.
 
+Si el visitante llegó por un anuncio o una campaña, el cuerpo que recibe el CRM lleva además un objeto `attribution` (ver «Origen del lead»). La ruta lo arma solo con las claves conocidas, descarta los valores inválidos sin rechazar el lead y nunca lo escribe en el log. El cuerpo de la petición admite hasta 20 KB.
+
 ```bash
 docker build --build-arg PUBLIC_GA_ID=G-XXXXXXXXXX --build-arg PUBLIC_UMAMI_WEBSITE_ID=<uuid> -t insytech-landing .
 docker run --rm -p 127.0.0.1:4321:4321 insytech-landing
@@ -72,6 +74,8 @@ docker run --rm -p 127.0.0.1:4321:4321 insytech-landing
 
 GA4 y Umami miden en paralelo. Umami corre autoalojado en `https://stats.insytech.mx` (tracker `/insights.js`, `src/components/elements/UmamiAnalytics.astro`), sin cookies, y solo cuenta en `insytech.mx` (`data-domains`), así que localhost y las vistas previas no envían nada.
 
+**Rechazo.** «Rechazar» en el aviso de cookies detiene GA4 y Umami en el acto, sin recargar, y en las visitas siguientes mientras el navegador conserve la decisión. Con Umami, el tracker llama a `window.umamiBeforeSend` (`data-before-send`) antes de cada envío y lo cancela mientras la decisión sea `rejected`; «Aceptar» lo reanuda. No usa `umami.disabled`, que es solo la marca de tráfico interno.
+
 Eventos de Umami:
 
 - `cta_click`: clic en un CTA principal, con `location` (`navbar`, `hero`, `cta_section`, `post_cta`...). Se marca con las props `umamiEvent`/`umamiLocation` de `BtnLink` o con `data-umami-event` en el enlace.
@@ -79,6 +83,14 @@ Eventos de Umami:
 - `lead_submit`: solo cuando `/api/lead/` responde 2xx después de enviar el formulario (`FormBase.astro`), con `form_location`. El evento `generate_lead` de GA4 sigue la misma regla.
 
 **Tráfico interno.** Cada persona del equipo abre una vez `https://insytech.mx/?interno=1` en cada navegador (oficina, casa, celular). Eso marca el navegador para GA4 (`traffic_type=internal`, que descarta el filtro "Internal traffic") y pone `localStorage['umami.disabled'] = '1'`, la exclusión que documenta Umami. `/?interno=0` quita las dos marcas. localhost cuenta como interno en GA4. La bandera vive en `GoogleAnalytics.astro`, así que requiere `PUBLIC_GA_ID` en el build.
+
+**Origen del lead.** Todas las páginas leen de la URL `gclid`, `gbraid`, `wbraid` y los cinco `utm_*` (`Attribution.astro`, `src/scripts/attribution.ts`) y los guardan en `localStorage['insytechAttribution']` con la página de entrada y la fecha del clic, durante 90 días.
+
+- Un ID de clic nuevo reemplaza todo el registro. Una URL con solo `utm_*` no reemplaza un ID de clic vigente. Recargar el mismo clic conserva su fecha.
+- El formulario agrega «Campaña» e «ID de clic» al correo y manda `attribution` a `/api/lead/`: los ocho parámetros más `landing_page` y `clicked_at`. Sin atribución, el correo y el lead no cambian.
+- Si el visitante rechaza la medición, no se guarda ni se manda nada y se borra lo que hubiera.
+
+Para probarlo: abre `/control/?gclid=PRUEBA&utm_campaign=prueba` y revisa esa clave en el navegador.
 
 ## 🌟 Características
 
@@ -99,7 +111,7 @@ Consulta nuestra [documentación interna](#) o explora el código fuente para ap
 Esta landing integra un aviso de cookies con persistencia de consentimiento:
 
 - Persistencia: localStorage `cookieConsent` y cookie `cookie_consent` (1 año).
-- Estados: `accepted` | `rejected`.
+- Estados: `accepted` | `rejected`. `rejected` detiene GA4 y Umami, y borra el origen del lead guardado.
 - Reapertura: cualquier elemento con `data-open-cookie-preferences` vuelve a mostrar el banner.
 
 Para escuchar cambios de consentimiento en scripts propios:

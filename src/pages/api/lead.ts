@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { parseAttribution, type Attribution } from "../../scripts/attribution";
 
 // The one server route on an otherwise static site. It exists for a single
 // reason: the CRM shared secret cannot live in the browser bundle.
@@ -26,7 +27,8 @@ const KNOWN_SLUGS = new Set(Object.values(FORM_SLUGS));
 // Field caps mirror the CRM's, so an oversized value is truncated here instead
 // of coming back as a 422. `email` is the exception — see the guard below.
 const LIMITS = { name: 200, company: 200, email: 320, phone: 50, message: 5000 };
-const MAX_BODY_BYTES = 16 * 1024;
+// 16 KB for the form plus 4 KB for the attribution.
+const MAX_BODY_BYTES = 20 * 1024;
 const CRM_TIMEOUT_MS = 3000;
 
 const SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
@@ -46,6 +48,7 @@ type Lead = {
     email: string;
     phone: string;
     message: string;
+    attribution?: Attribution;
 };
 
 /**
@@ -195,6 +198,8 @@ export const POST: APIRoute = async ({ request, url: requestUrl }) => {
         email: field("email", MAX_BODY_BYTES), // never truncated, see sendToCrm
         phone: field("phone", LIMITS.phone),
         message: field("message", LIMITS.message),
+        // Undefined when there is none, and JSON.stringify then omits the key.
+        attribution: parseAttribution(body.attribution),
     };
 
     await sendToCrm(lead);

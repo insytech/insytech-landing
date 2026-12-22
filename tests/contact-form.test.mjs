@@ -1,7 +1,7 @@
 /**
  * The contact form's browser script, taken from dist/ and run against a minimal
  * fake DOM: when Turnstile loads, what the mail says with and without a token,
- * and which conversions fire. fetch is a stub: nothing reaches Web3Forms.
+ * which conversions fire and where the ad attribution goes. fetch is a stub: nothing reaches Web3Forms.
  *
  * Run: pnpm build && pnpm test
  */
@@ -30,11 +30,32 @@ class FakeElement extends EventTarget {
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 let runs = 0;
 
-/** Loads a fresh copy of the form script. mail/lead are the stubbed answers. */
-async function loadForm({ mail = () => Response.json({ success: true }), lead = () => new Response(null, { status: 204 }) } = {}) {
+/** A working localStorage. */
+function fakeStorage() {
+    const items = new Map();
+    return {
+        getItem: (key) => items.get(key) ?? null,
+        setItem: (key, value) => items.set(key, value),
+        removeItem: (key) => items.delete(key),
+    };
+}
+
+/**
+ * Loads a fresh copy of the form script. mail/lead are the stubbed answers;
+ * search is the query the visitor landed with, read by the capture script.
+ */
+async function loadForm({
+    mail = () => Response.json({ success: true }),
+    lead = () => new Response(null, { status: 204 }),
+    search = '',
+    storage = fakeStorage(),
+} = {}) {
     const html = readFileSync(new URL('contact/index.html', CLIENT), 'utf8');
-    const src = /<script type="module" src="\/(_astro\/FormBase[^"]+)"/.exec(html)?.[1];
+    const srcOf = (name) => new RegExp(`<script type="module" src="/(_astro/${name}[^"]+)"`).exec(html)?.[1];
+    const src = srcOf('FormBase');
     assert.ok(src, 'the contact page does not load the form script as a file');
+    const captureSrc = srcOf('Attribution');
+    assert.ok(captureSrc, 'the contact page does not load the capture script as a file');
 
     const button = Object.assign(new FakeElement(), { textContent: 'Enviar Información' });
     const form = Object.assign(new FakeElement(), { querySelector: () => button, reset: mock.fn() });
@@ -50,11 +71,12 @@ async function loadForm({ mail = () => Response.json({ success: true }), lead = 
         createElement: () => new FakeElement(),
         head: { append: (el) => scripts.push(el), appendChild: (el) => scripts.push(el) },
     });
-    const window = {
-        location: { pathname: '/contact/' },
+    const window = Object.assign(new EventTarget(), {
+        location: { pathname: '/contact/', search },
         gtag: (...args) => events.push(['ga4', ...args]),
         umami: { track: (...args) => events.push(['umami', ...args]) },
-    };
+    });
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, get: () => storage ?? assert.fail('denied') });
     Object.assign(globalThis, {
         document,
         window,
@@ -65,6 +87,7 @@ async function loadForm({ mail = () => Response.json({ success: true }), lead = 
         },
     });
 
+    await import(new URL(`${captureSrc}?run=${runs++}`, CLIENT).href);
     await import(new URL(`${src}?run=${runs++}`, CLIENT).href);
     document.dispatchEvent(new Event('DOMContentLoaded'));
 
@@ -72,6 +95,7 @@ async function loadForm({ mail = () => Response.json({ success: true }), lead = 
         button, form, status, container, scripts, events, widget,
         mails: () => calls.filter((c) => c.url === MAIL).map((c) => c.body),
         leads: () => calls.filter((c) => c.url === '/api/lead/').map((c) => c.body),
+        reject: () => window.dispatchEvent(new CustomEvent('cookie-consent', { detail: 'rejected' })),
         focus: () => form.dispatchEvent(new Event('focusin')),
         submit: async () => {
             form.dispatchEvent(new Event('submit', { cancelable: true }));
@@ -115,7 +139,7 @@ function assertUnverifiedMail(page) {
 }
 
 describe('contact form', { skip: NO_DIST }, () => {
-    const globals = ['document', 'window', 'FormData', 'fetch'].map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
+    const globals = ['document', 'window', 'localStorage', 'FormData', 'fetch'].map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
     beforeEach(() => {
         mock.timers.enable({ apis: ['setTimeout'] });
         mock.method(console, 'error', () => {});
@@ -256,6 +280,70 @@ describe('contact form', { skip: NO_DIST }, () => {
             assert.match(page.status.textContent, /^¡Gracias!/);
         });
     }
+
+    // Today's exact bodies: a visitor who did not come from a campaign.
+    test('without attribution the mail and the lead have no new fields', async () => {
+        const page = await verifiedForm();
+        await page.submit();
+        assert.deepEqual(page.mails(), [{
+            access_key: '6e179734-4555-4053-ab94-9b4413672e9c',
+            subject: SUBJECT,
+            from_name: 'Sitio Insytech',
+            replyto: FIELDS.email,
+            botcheck: false,
+            Nombre: FIELDS.name,
+            Empresa: FIELDS.company,
+            Email: FIELDS.email,
+            Teléfono: '',
+            Mensaje: FIELDS.message,
+            'Página de origen': '/contact/',
+            'Verificación anti-spam': 'Sí',
+        }]);
+        assert.deepEqual(page.leads(), [{ ...FIELDS, page: '/contact/', turnstileToken: 'token-1' }]);
+    });
+
+    test('with attribution the mail is readable and the lead carries the object', async () => {
+        const page = await verifiedForm({ search: '?gclid=AbC-1&utm_source=google&utm_campaign=plc&utm_content=ad%201' });
+        await page.submit();
+        const [mail] = page.mails();
+        assert.equal(mail['Campaña'], 'google / plc / ad 1');
+        assert.equal(mail['ID de clic'], 'gclid: AbC-1');
+        const { clicked_at: clickedAt, ...attribution } = page.leads()[0].attribution;
+        assert.deepEqual(attribution, {
+            gclid: 'AbC-1', utm_source: 'google', utm_campaign: 'plc', utm_content: 'ad 1', landing_page: '/contact/',
+        });
+        assert.equal(new Date(clickedAt).toISOString(), clickedAt);
+    });
+
+    test('a click ID alone: the mail omits "Campaña"', async () => {
+        const page = await verifiedForm({ search: '?wbraid=w1' });
+        await page.submit();
+        assert.equal(page.mails()[0]['ID de clic'], 'wbraid: w1');
+        assert.ok(!('Campaña' in page.mails()[0]));
+    });
+
+    test('utm_* alone: the mail omits "ID de clic"', async () => {
+        const page = await verifiedForm({ search: '?utm_medium=email' });
+        await page.submit();
+        assert.equal(page.mails()[0]['Campaña'], 'email');
+        assert.ok(!('ID de clic' in page.mails()[0]));
+    });
+
+    test('rejecting the measurement before submitting: no attribution is sent', async () => {
+        const page = await verifiedForm({ search: '?gclid=abc&utm_source=google' });
+        page.reject();
+        await page.submit();
+        assert.ok(!('Campaña' in page.mails()[0]) && !('ID de clic' in page.mails()[0]));
+        assert.ok(!('attribution' in page.leads()[0]));
+    });
+
+    test('without localStorage the form is sent, with the attribution of this page', async () => {
+        const page = await verifiedForm({ search: '?gclid=abc', storage: null });
+        await page.submit();
+        assert.equal(page.mails()[0]['ID de clic'], 'gclid: abc');
+        assert.equal(page.leads()[0].attribution.gclid, 'abc');
+        page.reject(); // the built module is shared by every test: leave it empty
+    });
 
     test('the mail fails: no /api/lead/ call, no conversion, error message', async () => {
         const page = await verifiedForm({ mail: () => Response.json({ success: false }, { status: 500 }) });
