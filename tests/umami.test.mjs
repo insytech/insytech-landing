@@ -9,6 +9,8 @@
  *   - not set: dist must be uniform, either no page has the tracker (a build
  *     without the id) or every page has exactly one with the same id (a build
  *     that took it from the environment or .env).
+ * The rejection block runs the built inline scripts and the cookie banner against
+ * a stub of the tracker, so it needs a build with the id and is skipped without it.
  * To prove both cases: `pnpm build && pnpm test`, then
  * `PUBLIC_UMAMI_WEBSITE_ID=<uuid> pnpm build && PUBLIC_UMAMI_WEBSITE_ID=<uuid> pnpm test`.
  *
@@ -17,6 +19,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
+import { createContext, runInContext } from 'node:vm';
 import { securityHeaders } from '../server/routing.mjs';
 
 const CLIENT = new URL('../dist/client/', import.meta.url);
@@ -74,6 +77,139 @@ describe('tracker in the built pages', { skip: NO_DIST }, () => {
         } else {
             assert.ok(withTracker === 0 || withTracker === pages.length, `${withTracker}/${pages.length} pages carry the tracker`);
             assert.ok(ids.size <= 1, `several website ids: ${[...ids]}`);
+        }
+    });
+});
+
+const NO_TRACKER = NO_DIST || (!page('/').match(TRACKER) && 'dist/ was built without PUBLIC_UMAMI_WEBSITE_ID');
+
+describe('rejecting stops Umami', { skip: NO_TRACKER }, () => {
+    const PAYLOAD = { url: '/', name: 'cta_click' };
+    const denied = () => {
+        throw new DOMException('denied', 'SecurityError');
+    };
+
+    /**
+     * Opens a built page: runs its inline scripts up to the tracker, in order,
+     * and then the banner. send() does what the tracker does before its fetch:
+     * the umami.disabled flag, then the data-before-send global, looked up on
+     * every send. It returns the payload that would leave, or undefined.
+     */
+    function open({ file = 'index.html', store = {}, cookie = '', storageThrows = false, cookiesBlocked = false } = {}) {
+        const html = readFileSync(new URL(file, CLIENT), 'utf8');
+        const [tag] = html.match(TRACKER);
+        const inline = (part) => [...part.matchAll(/<script\b(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)];
+        const items = new Map(Object.entries(store));
+        const element = () => Object.assign(new EventTarget(), { setAttribute() {}, removeAttribute() {} });
+        const elements = {
+            '[data-cookie-banner]': element(),
+            '[data-cc-accept]': element(),
+            '[data-cc-reject]': element(),
+        };
+        const jar = new Map(cookie ? [cookie.split('=')] : []);
+        const document = Object.assign(new EventTarget(), {
+            readyState: 'complete',
+            querySelector: (selector) => elements[selector] ?? null,
+            querySelectorAll: () => [],
+            createElement: () => ({}),
+            head: { appendChild() {} },
+        });
+        Object.defineProperty(document, 'cookie', {
+            get: () => [...jar].map((pair) => pair.join('=')).join('; '),
+            set: (value) => cookiesBlocked || jar.set(...value.split(';')[0].split('=')),
+        });
+        const localStorage = {
+            getItem: (key) => items.get(key) ?? null,
+            setItem: (key, value) => items.set(key, value),
+            removeItem: (key) => items.delete(key),
+        };
+        const window = Object.assign(new EventTarget(), {
+            document, URLSearchParams, CustomEvent, location: { hostname: 'insytech.mx', pathname: '/', search: '' },
+        });
+        window.addEventListener = window.addEventListener.bind(window);
+        window.dispatchEvent = window.dispatchEvent.bind(window);
+        window.window = window;
+        Object.defineProperty(window, 'localStorage', { get: storageThrows ? denied : () => localStorage });
+        const context = createContext(window);
+
+        for (const [, , code] of inline(html.slice(0, html.indexOf(tag)))) runInContext(code, context);
+        const banner = inline(html).find(([, , code]) => code.includes('[data-cc-reject]'));
+        assert.ok(banner, 'the banner script is not inline');
+        runInContext(banner[2], context);
+
+        return {
+            window,
+            items,
+            click: (button) => elements[`[data-cc-${button}]`].dispatchEvent(new Event('click')),
+            send(type = 'event', payload = PAYLOAD) {
+                if (!storageThrows && items.get('umami.disabled')) return undefined;
+                const hook = window[attr(tag, 'data-before-send')];
+                return (typeof hook === 'function' ? hook(type, payload) : payload) || undefined;
+            },
+        };
+    }
+
+    test('without a decision, or accepted, the payload leaves unchanged', () => {
+        assert.equal(open().send(), PAYLOAD);
+        assert.equal(open({ store: { cookieConsent: 'accepted' } }).send(), PAYLOAD);
+    });
+
+    for (const [name, state] of [
+        ['in localStorage', { store: { cookieConsent: 'rejected' } }],
+        ['only in the cookie', { cookie: 'cookie_consent=rejected' }],
+        ['only in the cookie, with a localStorage that throws', { cookie: 'cookie_consent=rejected', storageThrows: true }],
+    ]) {
+        test(`rejected before the visit ${name}: nothing leaves, of any type`, () => {
+            const visit = open(state);
+            for (const type of ['event', 'identify', 'performance', 'error']) assert.equal(visit.send(type), undefined, type);
+        });
+    }
+
+    test('localStorage wins over the cookie, as in attribution.ts', () => {
+        assert.equal(open({ store: { cookieConsent: 'accepted' }, cookie: 'cookie_consent=rejected' }).send(), PAYLOAD);
+    });
+
+    for (const storageThrows of [false, true]) {
+        test(`Rechazar stops the next send and Aceptar resumes it${storageThrows ? ', with a localStorage that throws' : ''}`, () => {
+            const visit = open({ storageThrows });
+            assert.equal(visit.send(), PAYLOAD);
+            visit.click('reject');
+            assert.equal(visit.send(), undefined);
+            visit.click('accept');
+            assert.equal(visit.send(), PAYLOAD);
+        });
+    }
+
+    test('Rechazar stops Umami when the browser blocks all site data', () => {
+        const visit = open({ storageThrows: true, cookiesBlocked: true });
+        visit.click('reject');
+        assert.equal(visit.send(), undefined);
+        visit.click('accept');
+        assert.equal(visit.send(), PAYLOAD);
+    });
+
+    test('GA4 honors the rejection cookie with a localStorage that throws', () => {
+        if (!readFileSync(new URL('index.html', CLIENT), 'utf8').includes('ga-disable-')) return;
+        assert.equal(typeof open({ storageThrows: true }).window.gtag, 'function');
+        assert.equal(open({ storageThrows: true, cookie: 'cookie_consent=rejected' }).window.gtag, undefined);
+    });
+
+    test('the decision never touches the internal-traffic flag', () => {
+        const visitor = open();
+        visitor.click('reject');
+        assert.equal(visitor.items.has('umami.disabled'), false);
+        const team = open({ store: { 'umami.disabled': '1' } });
+        team.click('reject');
+        team.click('accept');
+        assert.equal(team.items.get('umami.disabled'), '1');
+        assert.equal(team.send(), undefined);
+    });
+
+    test('every page defines the hook before the tracker', () => {
+        const pages = readdirSync(CLIENT, { recursive: true }).map(String).filter((f) => f.endsWith('.html'));
+        for (const file of pages) {
+            const visit = open({ file, store: { cookieConsent: 'rejected' } });
+            assert.equal(visit.send(), undefined, file);
         }
     });
 });

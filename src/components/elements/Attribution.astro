@@ -1,0 +1,12 @@
+---
+// Recuerda de qué anuncio llegó el visitante (src/scripts/attribution.ts) para
+// mandarlo con el formulario de contacto. Va en todos los layouts porque se
+// puede entrar por cualquier página. Astro lo empaqueta como archivo porque
+// comparte módulo con FormBase.astro, así que la CSP no necesita su hash.
+---
+
+<script>
+    import { initAttribution } from "../../scripts/attribution";
+
+    initAttribution();
+</script>

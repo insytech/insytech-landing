@@ -130,19 +130,26 @@ import Paragraph from "../shared/Paragraph.astro";
     <Paragraph
         className="text-center text-sm mt-4 text-gray-600 dark:text-gray-400"
     >
-        Al enviar este formulario, aceptas nuestro{" "}
+        DISEÑO CONTROL Y SISTEMAS A LA MEDIDA, S.A. DE C.V. (Insytech), con
+        domicilio en Parque España 249B, Monterrey, N.L., usará los datos de
+        este formulario y, si llegaste por un anuncio, cuál fue, para responder
+        tu solicitud, darle seguimiento, medir nuestras campañas e informarte
+        sobre productos o servicios. Puedes rechazar la medición en el aviso de
+        cookies, y los envíos informativos escribiendo a ventas@insytech.mx.
+        Consulta el{" "}
         <a
             href="/privacy/"
             target="_blank"
             rel="noopener noreferrer"
             class="text-[#005EB8] dark:text-[#00B5E2] font-medium underline"
         >
-            aviso de privacidad
+            aviso de privacidad completo
         </a>.
     </Paragraph>
 </form>
 
 <script>
+    import { currentAttribution, mailFields } from "../../scripts/attribution";
     import { createTurnstile } from "../../scripts/turnstile";
     import { track } from "../../scripts/umami";
 
@@ -225,6 +232,7 @@ import Paragraph from "../shared/Paragraph.astro";
                     verification.status === "verified"
                         ? verification.token
                         : undefined;
+                const attribution = currentAttribution();
 
                 const res = await fetch("https://api.web3forms.com/submit", {
                     method: "POST",
@@ -234,6 +242,7 @@ import Paragraph from "../shared/Paragraph.astro";
                     },
                     body: JSON.stringify({
                         ...payload,
+                        ...mailFields(attribution),
                         subject: token
                             ? payload.subject
                             : `[Sin verificar] ${payload.subject}`,
@@ -273,6 +282,7 @@ import Paragraph from "../shared/Paragraph.astro";
                         website,
                         page: source,
                         turnstileToken: token,
+                        attribution,
                     }),
                 })
                     // Los eventos de lead (Umami y GA4) salen solo cuando

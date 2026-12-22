@@ -47,8 +47,12 @@ const GA_ID = import.meta.env.PUBLIC_GA_ID;
   var isInternal = internal();
 
   function rejected() {
+    var v = '';
+    // Si localStorage lanza, la decisión puede estar en la cookie.
     try {
-      var v = localStorage.getItem('cookieConsent');
+      v = localStorage.getItem('cookieConsent');
+    } catch (e) {}
+    try {
       if (!v) {
         var m = document.cookie.match(/(?:^|; )cookie_consent=([^;]*)/);
         v = m ? decodeURIComponent(m[1]) : '';

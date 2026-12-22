@@ -1,6 +1,6 @@
 /**
- * POST /api/lead/ with the CRM configured: the own-domain rule and Turnstile
- * verification. siteverify and the CRM are stubbed inside the server process
+ * POST /api/lead/ with the CRM configured: the own-domain rule, Turnstile
+ * verification, the ad attribution and the size limits. siteverify and the CRM are stubbed inside the server process
  * (fixtures/stub-fetch.mjs), so nothing here touches the network.
  *
  * Run: pnpm build && pnpm test
@@ -172,6 +172,79 @@ describe('without TURNSTILE_SECRET_KEY', () => {
     test('our own domain as company -> 422, no CRM call', async () => {
         const { status, crm } = await post({ company: 'insytech.mx' }, 'CRM_SKIP_OWN_DOMAIN');
         assert.equal(status, 422);
+        assert.equal(crm.length, 0);
+    });
+});
+
+describe('attribution', () => {
+    const post = suite({ TURNSTILE_SECRET_KEY: SECRET });
+    const send = (attribution, label, fields) => post({ turnstileToken: 'token-ok', attribution, ...fields }, label);
+    const FULL = {
+        gclid: 'Cj0K-_aB', gbraid: 'gb1', wbraid: 'wb1',
+        utm_source: 'google', utm_medium: 'cpc', utm_campaign: 'plc', utm_term: 'plc mty', utm_content: 'ad1',
+        landing_page: '/control/', clicked_at: '2027-01-02T10:00:00.000Z',
+    };
+    const TODAY = { form: 'contacto-contacto', name: LEAD.name, company: LEAD.company, email: LEAD.email, phone: '', message: '' };
+
+    test('the known keys reach the CRM and the unknown ones do not', async () => {
+        const { status, crm } = await send({ ...FULL, email: 'x@y.mx', __proto__x: 1, nested: { gclid: 'z' } });
+        assert.equal(status, 204);
+        assert.deepEqual(crm[0].body, { ...TODAY, attribution: FULL });
+    });
+
+    test('an invalid value is dropped alone and utm values are cleaned', async () => {
+        const { status, crm } = await send({
+            gclid: 'a b', gbraid: 'x'.repeat(513), wbraid: 'ok', utm_source: ' goo\ngle ', utm_term: 'x'.repeat(201),
+            utm_medium: 5, landing_page: 'https://evil.example/', clicked_at: 'ayer',
+        });
+        assert.equal(status, 204);
+        assert.deepEqual(crm[0].body.attribution, { wbraid: 'ok', utm_source: 'google', utm_term: 'x'.repeat(200) });
+    });
+
+    for (const [name, value] of [
+        ['missing', undefined], ['null', null], ['a string', 'gclid=abc'], ['a number', 5], ['an array', [FULL]], ['empty', {}],
+        ['without a click ID or utm', { landing_page: '/', clicked_at: FULL.clicked_at }],
+    ]) {
+        test(`attribution ${name}: the CRM body is exactly today's`, async () => {
+            const { status, crm } = await send(value);
+            assert.equal(status, 204);
+            assert.deepEqual(crm[0].body, TODAY);
+        });
+    }
+
+    test('it is never logged, even when the CRM fails', async () => {
+        const { logs } = await send(FULL, 'CRM_SKIP_REJECTED', { name: 'crm-fails' });
+        for (const value of [FULL.gclid, FULL.utm_term, FULL.clicked_at]) assert.ok(!logs.includes(value), value);
+    });
+});
+
+describe('size limits', () => {
+    const post = suite({});
+    const LIMIT = 20 * 1024;
+    const emptyBody = JSON.stringify({ ...LEAD, message: '' }).length;
+
+    test('a body of exactly 20 KB is accepted, with the message cut at 5000', async () => {
+        const { status, crm } = await post({ message: 'x'.repeat(LIMIT - emptyBody) });
+        assert.equal(status, 204);
+        assert.equal(crm[0].body.message.length, 5000);
+    });
+
+    test('one character more -> 413', async () => {
+        const { status, crm } = await post({ message: 'x'.repeat(LIMIT - emptyBody + 1) });
+        assert.equal(status, 413);
+        assert.equal(crm.length, 0);
+    });
+
+    const longestEmail = `${'x'.repeat(308)}@example.com`;
+
+    test('an email of 320 characters goes on whole', async () => {
+        const { crm } = await post({ email: longestEmail });
+        assert.equal(crm[0].body.email, longestEmail);
+    });
+
+    test('an email of 321 characters is skipped, not cut', async () => {
+        const { status, crm } = await post({ email: `x${longestEmail}` }, 'CRM_SKIP_OVERSIZED_EMAIL');
+        assert.equal(status, 204);
         assert.equal(crm.length, 0);
     });
 });

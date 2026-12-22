@@ -1,27 +1,49 @@
 ---
+import { isRejected } from "../../scripts/attribution";
+
 // Umami autoalojado en stats.insytech.mx, en paralelo a GA4. El ID del sitio es
 // público (va en cada página), así que llega como build arg igual que
 // PUBLIC_GA_ID. Vacío significa que no se pide el tracker.
 //
 // data-domains: solo cuenta en insytech.mx; localhost, la vista previa y
 // cualquier copia del HTML en otro host no envían nada.
-// Sin data-do-not-track: Umami no usa cookies ni identifica a nadie, y la
-// cabecera DNT ya está en desuso en los navegadores.
+// Sin data-do-not-track: la cabecera DNT ya está en desuso en los navegadores.
+// La oposición se ejerce con «Rechazar» en el aviso de cookies.
+// data-before-send: el tracker llama a esa función global antes de cada envío y,
+// si no devuelve nada, lo cancela. Lee la decisión cada vez, así que rechazar o
+// aceptar cuenta desde el siguiente envío, sin recargar. rejectedHere cubre al
+// navegador que no deja guardar la decisión: vale para la página abierta.
 // Exclusión interna: GoogleAnalytics.astro pone localStorage['umami.disabled']
 // con /?interno=1 y la quita con /?interno=0.
-// Script externo y no inline: la CSP lo permite por host (stats.insytech.mx), sin
-// hash que mantener.
+// La función va inline y antes del tracker para que exista siempre, aunque falle
+// la carga de un módulo: sin ella, el tracker enviaría. Incrusta isRejected() de
+// attribution.ts para no repetir esa lectura. La CSP toma su hash del build y
+// permite el tracker por host (stats.insytech.mx).
 const WEBSITE_ID = import.meta.env.PUBLIC_UMAMI_WEBSITE_ID;
+const beforeSend = `(function () {
+  var isRejected = ${isRejected};
+  var rejectedHere = false;
+  window.addEventListener('cookie-consent', function (e) {
+    rejectedHere = e.detail === 'rejected';
+  });
+  window.umamiBeforeSend = function (type, payload) {
+    return rejectedHere || isRejected() ? undefined : payload;
+  };
+})();`;
 ---
 
 {
     WEBSITE_ID && (
-        <script
-            is:inline
-            defer
-            src="https://stats.insytech.mx/insights.js"
-            data-website-id={WEBSITE_ID}
-            data-domains="insytech.mx"
-        />
+        <>
+            <script is:inline set:html={beforeSend} />
+            <script
+                is:inline
+                defer
+                src="https://stats.insytech.mx/insights.js"
+                data-website-id={WEBSITE_ID}
+                data-domains="insytech.mx"
+                data-before-send="umamiBeforeSend"
+            />
+        </>
     )
 }
