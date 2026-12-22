@@ -120,6 +120,15 @@ describe('lead_submit and the internal flag (source)', () => {
         assert.doesNotMatch(form, /addEventListener\("click"/);
     });
 
+    test('generate_lead is sent once, in the same 2xx handler as lead_submit', () => {
+        const form = source('src/components/sections/FormBase.astro');
+        assert.equal((form.match(/"generate_lead"/g) ?? []).length, 1, 'generate_lead must appear exactly once');
+        assert.match(
+            form,
+            /\.then\(\((\w+)\) => \{\s*if \(\1\.ok\) track\("lead_submit",[^;]*;\s*if \(\1\.ok\)\s*\(window as any\)\.gtag\?\.\("event", "generate_lead", \{\s*form_location: source,?\s*\}\);\s*\}\)/,
+        );
+    });
+
     test('/?interno=1 sets umami.disabled and /?interno=0 removes it', () => {
         const ga = source('src/components/elements/GoogleAnalytics.astro');
         assert.match(ga, /if \(p === '1'\) \{[^}]*localStorage\.setItem\('umami\.disabled', '1'\)/);

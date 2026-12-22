@@ -96,6 +96,8 @@ const GA_CONNECT = [
 // Umami, self-hosted: the tracker (insights.js) and its beacon (/api/send) both
 // live on this one host, so it only needs script-src and connect-src.
 const UMAMI = 'https://stats.insytech.mx';
+// Cloudflare Turnstile on the contact form: its script and the iframe it draws.
+const TURNSTILE = 'https://challenges.cloudflare.com';
 const GA_IMG = ['https://*.google-analytics.com', 'https://*.googletagmanager.com', 'https://*.g.doubleclick.net', 'https://*.google.com', 'https://*.google.com.mx'];
 
 /**
@@ -111,6 +113,7 @@ export function securityHeaders({ scriptHashes, handlerHashes }) {
             ...scriptHashes,
             'https://www.googletagmanager.com',
             UMAMI,
+            TURNSTILE,
         ].join(' '),
         // 'unsafe-inline' stays for styles only: the markup carries hundreds of
         // style="" attributes (React islands, Astro) and a hash cannot cover
@@ -122,8 +125,8 @@ export function securityHeaders({ scriptHashes, handlerHashes }) {
         // Web3Forms sends the mail from the browser (FormBase.astro); /api/lead/ is 'self'.
         ["connect-src 'self' https://api.web3forms.com", ...GA_CONNECT, UMAMI].join(' '),
         "media-src 'self'",
-        // The Google Maps embed on /contact/.
-        'frame-src https://www.google.com',
+        // The Google Maps embed on /contact/ and the Turnstile widget.
+        `frame-src https://www.google.com ${TURNSTILE}`,
         "worker-src 'self' blob:",
         "object-src 'none'",
         "base-uri 'self'",

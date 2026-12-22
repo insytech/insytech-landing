@@ -57,6 +57,9 @@ Producción corre en el VPS de Insytech con Dokploy: una imagen Docker detrás d
   - `PUBLIC_GA_ID`: build arg, porque se incrusta en el HTML y es pública.
   - `PUBLIC_UMAMI_WEBSITE_ID`: build arg con el website ID de Umami (stats.insytech.mx). También es público. En Dokploy va en los build args de la app; vacío significa que no se carga el tracker.
   - `CRM_LEAD_URL` y `CRM_LEAD_KEY`: van en el runtime y se configuran en Dokploy, solo en la app de producción.
+  - `TURNSTILE_SECRET_KEY`: secreto de Cloudflare Turnstile. También va en el runtime y solo en la app de producción. Con él, `/api/lead/` verifica cada envío antes de pasarlo al CRM. Si falta, los leads pasan sin verificar y el log muestra `TURNSTILE_UNCONFIGURED`.
+
+`/api/lead/` no llama al CRM y registra una etiqueta fija en el log cuando el envío no pasa la verificación (`CRM_SKIP_UNVERIFIED`, 422), cuando Cloudflare no responde (`CRM_SKIP_VERIFY_UNAVAILABLE`, 503) o cuando la empresa es nuestro propio dominio (`CRM_SKIP_OWN_DOMAIN`, 422). El correo de Web3Forms sale en todos los casos; sin token de Turnstile, el asunto empieza con `[Sin verificar]`.
 
 ```bash
 docker build --build-arg PUBLIC_GA_ID=G-XXXXXXXXXX --build-arg PUBLIC_UMAMI_WEBSITE_ID=<uuid> -t insytech-landing .
@@ -73,7 +76,7 @@ Eventos de Umami:
 
 - `cta_click`: clic en un CTA principal, con `location` (`navbar`, `hero`, `cta_section`, `post_cta`...). Se marca con las props `umamiEvent`/`umamiLocation` de `BtnLink` o con `data-umami-event` en el enlace.
 - `guide_read`: lectura de una guía del blog, una vez por vista: llegar al final del artículo (`trigger: end`) o clic en su CTA de cierre (`trigger: cta`), con el `slug` (`src/scripts/guideRead.ts`).
-- `lead_submit`: solo cuando `/api/lead/` responde 2xx después de enviar el formulario (`FormBase.astro`), con `form_location`.
+- `lead_submit`: solo cuando `/api/lead/` responde 2xx después de enviar el formulario (`FormBase.astro`), con `form_location`. El evento `generate_lead` de GA4 sigue la misma regla.
 
 **Tráfico interno.** Cada persona del equipo abre una vez `https://insytech.mx/?interno=1` en cada navegador (oficina, casa, celular). Eso marca el navegador para GA4 (`traffic_type=internal`, que descarta el filtro "Internal traffic") y pone `localStorage['umami.disabled'] = '1'`, la exclusión que documenta Umami. `/?interno=0` quita las dos marcas. localhost cuenta como interno en GA4. La bandera vive en `GoogleAnalytics.astro`, así que requiere `PUBLIC_GA_ID` en el build.
 

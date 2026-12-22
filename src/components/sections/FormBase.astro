@@ -96,6 +96,8 @@ import Paragraph from "../shared/Paragraph.astro";
         ></textarea>
     </div>
     <div class="text-center" data-contact-submit>
+        <!-- Turnstile: vacío salvo que Cloudflare pida completar un reto -->
+        <div id="contact-turnstile" class="flex justify-center"></div>
         <button
             type="submit"
             class="w-full px-6 py-4 bg-[#005EB8] text-white font-bold rounded-xl hover:bg-[#004a92] transition-colors flex items-center justify-center gap-2"
@@ -141,12 +143,18 @@ import Paragraph from "../shared/Paragraph.astro";
 </form>
 
 <script>
+    import { createTurnstile } from "../../scripts/turnstile";
     import { track } from "../../scripts/umami";
 
     document.addEventListener("DOMContentLoaded", () => {
         const form = document.getElementById("contact-form");
         if (!form) return;
         const statusEl = document.getElementById("contact-status");
+        const turnstile = createTurnstile(
+            document.getElementById("contact-turnstile")!,
+        );
+        // Se carga hasta que alguien usa el formulario, no con la página.
+        form.addEventListener("focusin", turnstile.start, { once: true });
 
         async function submitForm(e: { preventDefault: () => void }) {
             e.preventDefault();
@@ -193,17 +201,46 @@ import Paragraph from "../shared/Paragraph.astro";
             }
             if (statusEl) {
                 statusEl.classList.add("hidden");
+                statusEl.classList.remove(
+                    "text-green-600",
+                    "dark:text-green-400",
+                    "text-red-600",
+                    "dark:text-red-400",
+                );
                 statusEl.textContent = "";
             }
 
             try {
+                const verification = await turnstile.waitForToken();
+                if (verification.status === "challenge") {
+                    if (statusEl) {
+                        statusEl.textContent =
+                            "Completa la verificación de seguridad que aparece sobre el botón y vuelve a enviar.";
+                        statusEl.classList.remove("hidden");
+                    }
+                    return;
+                }
+                // Sin token el correo sale igual, marcado: nunca depende de Turnstile.
+                const token =
+                    verification.status === "verified"
+                        ? verification.token
+                        : undefined;
+
                 const res = await fetch("https://api.web3forms.com/submit", {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
                         Accept: "application/json",
                     },
-                    body: JSON.stringify(payload),
+                    body: JSON.stringify({
+                        ...payload,
+                        subject: token
+                            ? payload.subject
+                            : `[Sin verificar] ${payload.subject}`,
+                        "Verificación anti-spam": token
+                            ? "Sí"
+                            : "Sin verificar",
+                    }),
                 });
 
                 const data = await res.json().catch(() => ({}));
@@ -235,19 +272,23 @@ import Paragraph from "../shared/Paragraph.astro";
                         message,
                         website,
                         page: source,
+                        turnstileToken: token,
                     }),
                 })
-                    // El evento de lead de Umami sale solo cuando /api/lead/
-                    // responde 2xx: nunca al hacer clic ni si la ruta falla.
+                    // Los eventos de lead (Umami y GA4) salen solo cuando
+                    // /api/lead/ responde 2xx: nunca al hacer clic, ni si la ruta
+                    // falla o rechaza el envío.
                     .then((res) => {
                         if (res.ok) track("lead_submit", { form_location: source });
+                        if (res.ok)
+                            (window as any).gtag?.("event", "generate_lead", {
+                                form_location: source,
+                            });
                     })
                     .catch(() => {});
 
                 (form as HTMLFormElement).reset();
-                (window as any).gtag?.("event", "generate_lead", {
-                    form_location: source,
-                });
+                turnstile.reset();
             } catch (err) {
                 if (statusEl) {
                     statusEl.textContent =
