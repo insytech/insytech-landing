@@ -90,6 +90,8 @@ describe('legacy redirects (301, case-sensitive, one hop)', () => {
     for (const [from, to] of [
         ['/automatizacion', '/control/'],
         ['/automatizacion/', '/control/'],
+        ['/contacto', '/contact/'],
+        ['/contacto/', '/contact/'],
         ['/Contact', '/contact/'],
         ['/Contact/', '/contact/'],
         ['/Privacy', '/privacy/'],

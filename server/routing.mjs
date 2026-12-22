@@ -15,6 +15,8 @@ import { createHash } from 'node:crypto';
 export const LEGACY_REDIRECTS = {
     '/automatizacion': '/control/',
     '/Contact': '/contact/',
+    // Nunca existió, pero hay visitantes que escriben la URL en español.
+    '/contacto': '/contact/',
     '/Privacy': '/privacy/',
 };
 
