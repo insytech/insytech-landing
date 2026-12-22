@@ -51,7 +51,7 @@ Todos los comandos se ejecutan desde la raíz del proyecto, en una terminal:
 
 Producción corre en el VPS de Insytech con Dokploy: una imagen Docker detrás de Traefik, que termina TLS.
 
-- `@astrojs/node` en modo standalone. Todas las páginas se prerenderizan; solo `POST /api/lead/` corre en el servidor.
+- `@astrojs/node` en modo standalone. Todas las páginas se prerenderizan; solo `POST /api/lead/` y `POST /api/consent/` corren en el servidor.
 - `server/server.mjs` es la entrada: aplica los 301 heredados (`LEGACY_REDIRECTS` en `server/routing.mjs`), la 308 de barra final, los headers de seguridad y la CSP. Después delega en el handler de Astro, que sirve los estáticos (`/_astro/*` inmutable un año) y la página 404.
 - Variables:
   - `PUBLIC_GA_ID`: build arg, porque se incrusta en el HTML y es pública.
@@ -81,6 +81,13 @@ Eventos de Umami:
 - `cta_click`: clic en un CTA principal, con `location` (`navbar`, `hero`, `cta_section`, `post_cta`...). Se marca con las props `umamiEvent`/`umamiLocation` de `BtnLink` o con `data-umami-event` en el enlace.
 - `guide_read`: lectura de una guía del blog, una vez por vista: llegar al final del artículo (`trigger: end`) o clic en su CTA de cierre (`trigger: cta`), con el `slug` (`src/scripts/guideRead.ts`).
 - `lead_submit`: solo cuando `/api/lead/` responde 2xx después de enviar el formulario (`FormBase.astro`), con `form_location`. El evento `generate_lead` de GA4 sigue la misma regla.
+- `consent_accept` y `consent_reject`: clics en «Aceptar» y «Rechazar» del aviso de cookies (ver «Conteo del aviso»).
+
+**Conteo del aviso.** El navegador manda a `/api/consent/` solo la decisión, y nuestro servidor agrega el evento a Umami con su propia identidad (`src/pages/api/consent.ts`). Ningún dato de la visita llega a Umami ni al log.
+
+- Para leerlo: en Umami, sección Eventos, compara los totales de `consent_accept` y `consent_reject` en el periodo. Son clics, no personas: quien cambia de decisión suma en los dos. Quien ignora el aviso no suma nada.
+- Como los manda el servidor, todos aparecen como un solo visitante artificial. Ignora su ubicación, su navegador y su página (`/`).
+- El tráfico interno no se cuenta. Si Umami falla, ese clic se pierde y el log muestra `CONSENT_COUNT_FAILED`. Sin `PUBLIC_UMAMI_WEBSITE_ID` en el build no se manda nada.
 
 **Tráfico interno.** Cada persona del equipo abre una vez `https://insytech.mx/?interno=1` en cada navegador (oficina, casa, celular). Eso marca el navegador para GA4 (`traffic_type=internal`, que descarta el filtro "Internal traffic") y pone `localStorage['umami.disabled'] = '1'`, la exclusión que documenta Umami. `/?interno=0` quita las dos marcas. localhost cuenta como interno en GA4. La bandera vive en `GoogleAnalytics.astro`, así que requiere `PUBLIC_GA_ID` en el build.
 

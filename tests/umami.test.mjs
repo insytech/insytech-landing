@@ -94,13 +94,21 @@ describe('rejecting stops Umami', { skip: NO_TRACKER }, () => {
      * and then the banner. send() does what the tracker does before its fetch:
      * the umami.disabled flag, then the data-before-send global, looked up on
      * every send. It returns the payload that would leave, or undefined.
+     * consentCalls has the banner's fetches, each with the state it left behind.
      */
-    function open({ file = 'index.html', store = {}, cookie = '', storageThrows = false, cookiesBlocked = false } = {}) {
+    function open({ file = 'index.html', store = {}, cookie = '', storageThrows = false, cookiesBlocked = false, fetchFails } = {}) {
         const html = readFileSync(new URL(file, CLIENT), 'utf8');
         const [tag] = html.match(TRACKER);
         const inline = (part) => [...part.matchAll(/<script\b(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)];
         const items = new Map(Object.entries(store));
-        const element = () => Object.assign(new EventTarget(), { setAttribute() {}, removeAttribute() {} });
+        const element = () => {
+            const attributes = new Set(['hidden']);
+            return Object.assign(new EventTarget(), {
+                setAttribute: (name) => attributes.add(name),
+                removeAttribute: (name) => attributes.delete(name),
+                isHidden: () => attributes.has('hidden'),
+            });
+        };
         const elements = {
             '[data-cookie-banner]': element(),
             '[data-cc-accept]': element(),
@@ -129,6 +137,13 @@ describe('rejecting stops Umami', { skip: NO_TRACKER }, () => {
         window.addEventListener = window.addEventListener.bind(window);
         window.dispatchEvent = window.dispatchEvent.bind(window);
         window.window = window;
+        const consentCalls = [];
+        const isHidden = elements['[data-cookie-banner]'].isHidden;
+        window.fetch = (url, init) => {
+            consentCalls.push({ url, init, stored: items.get('cookieConsent'), hidden: isHidden() });
+            if (fetchFails === 'throws') throw new TypeError('fetch failed');
+            return fetchFails === 'rejects' ? Promise.reject(new TypeError('fetch failed')) : Promise.resolve();
+        };
         Object.defineProperty(window, 'localStorage', { get: storageThrows ? denied : () => localStorage });
         const context = createContext(window);
 
@@ -140,6 +155,8 @@ describe('rejecting stops Umami', { skip: NO_TRACKER }, () => {
         return {
             window,
             items,
+            consentCalls,
+            isHidden,
             click: (button) => elements[`[data-cc-${button}]`].dispatchEvent(new Event('click')),
             send(type = 'event', payload = PAYLOAD) {
                 if (!storageThrows && items.get('umami.disabled')) return undefined;
@@ -204,6 +221,55 @@ describe('rejecting stops Umami', { skip: NO_TRACKER }, () => {
         assert.equal(team.items.get('umami.disabled'), '1');
         assert.equal(team.send(), undefined);
     });
+
+    for (const [button, decision] of [['accept', 'accepted'], ['reject', 'rejected']]) {
+        test(`a click on ${button} is counted once, with only the decision, after it applied`, () => {
+            const visit = open();
+            visit.click(button);
+            assert.equal(visit.consentCalls.length, 1);
+            const [{ url, init, stored, hidden }] = visit.consentCalls;
+            assert.equal(url, '/api/consent/');
+            assert.equal(init.method, 'POST');
+            assert.equal(init.keepalive, true);
+            assert.equal(init.credentials, 'omit');
+            assert.deepEqual(JSON.parse(init.body), { decision });
+            assert.equal(stored, decision);
+            assert.equal(hidden, true);
+        });
+    }
+
+    test('a banner that is shown and ignored counts nothing', () => {
+        const visit = open();
+        assert.equal(visit.isHidden(), false);
+        assert.equal(visit.consentCalls.length, 0);
+    });
+
+    test('internal traffic decides without being counted', () => {
+        const team = open({ store: { 'umami.disabled': '1' } });
+        team.click('reject');
+        assert.equal(team.consentCalls.length, 0);
+        assert.equal(team.items.get('cookieConsent'), 'rejected');
+        assert.equal(team.isHidden(), true);
+    });
+
+    test('a localStorage that throws still counts the click', () => {
+        const visit = open({ storageThrows: true });
+        visit.click('reject');
+        assert.equal(visit.consentCalls.length, 1);
+    });
+
+    for (const fetchFails of ['throws', 'rejects']) {
+        test(`the decision applies when fetch ${fetchFails}`, async () => {
+            const visit = open({ fetchFails });
+            visit.click('reject');
+            // An unhandled rejection would fail the test here.
+            await new Promise((resolve) => setImmediate(resolve));
+            assert.equal(visit.consentCalls.length, 1);
+            assert.equal(visit.items.get('cookieConsent'), 'rejected');
+            assert.equal(visit.isHidden(), true);
+            assert.equal(visit.send(), undefined);
+        });
+    }
 
     test('every page defines the hook before the tracker', () => {
         const pages = readdirSync(CLIENT, { recursive: true }).map(String).filter((f) => f.endsWith('.html'));

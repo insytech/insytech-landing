@@ -77,6 +77,24 @@
                 return m ? decodeURIComponent(m[1]) : "";
             };
 
+            // Suma el clic en Umami desde nuestro servidor (api/consent.ts).
+            // Solo viaja la decisión: nada de la visita, ni siquiera cookies.
+            const count = (decision: "accepted" | "rejected") => {
+                try {
+                    // Tráfico interno (/?interno=1): no se cuenta.
+                    if (localStorage.getItem("umami.disabled") === "1") return;
+                } catch {}
+                try {
+                    fetch("/api/consent/", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ decision }),
+                        credentials: "omit",
+                        keepalive: true,
+                    }).catch(() => {});
+                } catch {}
+            };
+
             const decide = (value: "accepted" | "rejected") => {
                 try {
                     localStorage.setItem("cookieConsent", value);
@@ -91,6 +109,7 @@
                     new CustomEvent("cookie-consent", { detail: value }),
                 );
                 banner.setAttribute("hidden", "");
+                count(value);
             };
 
             if (!read()) banner.removeAttribute("hidden");

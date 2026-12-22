@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Production image for insytech.mx: every page is prerendered and served as a
-# static file; only POST /api/lead/ runs on demand. TLS ends at Traefik.
+# static file; only POST /api/lead/ and /api/consent/ run on demand. TLS ends at Traefik.
 #
 # Pinned by digest so the Node patch level is exact (24.24.0, latest 24.x on
 # 2026-12-14). To bump: docker buildx imagetools inspect node:<version>-bookworm-slim
