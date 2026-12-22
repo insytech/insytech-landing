@@ -6,17 +6,13 @@
  * Run: pnpm build && pnpm test:server
  */
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { request } from 'node:http';
-import { createServer } from 'node:net';
 import { after, before, describe, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { inlineScriptHashes } from '../server/routing.mjs';
+import { startServer } from './fixtures/start-server.mjs';
 
-const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const CLIENT = new URL('../dist/client/', import.meta.url);
-const ENTRY = new URL('../dist/server/entry.mjs', import.meta.url);
 
 const SECURITY_HEADERS = {
     'strict-transport-security': 'max-age=63072000',
@@ -25,52 +21,15 @@ const SECURITY_HEADERS = {
     'referrer-policy': 'strict-origin-when-cross-origin',
 };
 
-const freePort = () =>
-    new Promise((resolve, reject) => {
-        const probe = createServer().once('error', reject);
-        probe.listen(0, '127.0.0.1', () => {
-            const { port } = probe.address();
-            probe.close(() => resolve(port));
-        });
-    });
-
-let child;
+let server;
 let base;
-let output = '';
 
 before(async () => {
-    assert.ok(existsSync(ENTRY), 'dist/server/entry.mjs is missing: run `pnpm build` first');
-
-    const port = await freePort();
-    base = `http://127.0.0.1:${port}`;
-    const env = { ...process.env, PORT: String(port), HOST: '127.0.0.1' };
-    // Never reach a real CRM from a test: lead.ts documents that without both
-    // vars it logs CRM_SKIP_UNCONFIGURED and still answers 204.
-    delete env.CRM_LEAD_URL;
-    delete env.CRM_LEAD_KEY;
-    child = spawn(process.execPath, ['server/server.mjs'], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
-    child.stdout.on('data', (chunk) => (output += chunk));
-    child.stderr.on('data', (chunk) => (output += chunk));
-
-    const deadline = Date.now() + 10_000;
-    while (true) {
-        assert.equal(child.exitCode, null, `server/server.mjs exited early:\n${output}`);
-        try {
-            await fetch(`${base}/robots.txt`);
-            return;
-        } catch {
-            assert.ok(Date.now() < deadline, `server/server.mjs did not start within 10s:\n${output}`);
-            await new Promise((resolve) => setTimeout(resolve, 100));
-        }
-    }
+    server = await startServer();
+    base = server.base;
 });
 
-after(async () => {
-    if (!child || child.exitCode !== null) return;
-    const exited = new Promise((resolve) => child.once('exit', resolve));
-    child.kill('SIGTERM');
-    await exited;
-});
+after(() => server?.stop());
 
 const get = (path, init = {}) => fetch(`${base}${path}`, { redirect: 'manual', ...init });
 
@@ -181,6 +140,15 @@ describe('CSP', () => {
         for (const hash of hashes) assert.ok(scriptSrc.includes(hash), `script-src misses ${hash}`);
         assert.doesNotMatch(scriptSrc, /'unsafe-inline'|'unsafe-eval'/);
     });
+
+    test('Cloudflare Turnstile is allowed in script-src and frame-src only', async () => {
+        const csp = (await get('/contact/')).headers.get('content-security-policy') ?? '';
+        const naming = csp.split(';').map((d) => d.trim().split(/\s+/)).filter((d) => d.some((s) => s.includes('cloudflare.com')));
+        assert.deepEqual(naming.map(([name]) => name).sort(), ['frame-src', 'script-src']);
+        for (const [name, ...sources] of naming) {
+            assert.deepEqual(sources.filter((s) => s.includes('cloudflare.com')), ['https://challenges.cloudflare.com'], name);
+        }
+    });
 });
 
 describe('POST /api/lead/', () => {
@@ -203,7 +171,7 @@ describe('POST /api/lead/', () => {
         });
         assert.equal(res.status, 204);
         await new Promise((resolve) => setTimeout(resolve, 100));
-        assert.match(output, /CRM_SKIP_UNCONFIGURED/);
+        assert.match(server.output(), /CRM_SKIP_UNCONFIGURED/);
     });
 
     // Production shape: Traefik terminates TLS and forwards plain HTTP with the

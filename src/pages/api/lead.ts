@@ -29,6 +29,14 @@ const LIMITS = { name: 200, company: 200, email: 320, phone: 50, message: 5000 }
 const MAX_BODY_BYTES = 16 * 1024;
 const CRM_TIMEOUT_MS = 3000;
 
+const SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+const SITEVERIFY_TIMEOUT_MS = 5000;
+const MAX_TOKEN_CHARS = 2048;
+
+// Our own domain as the company: never a real lead. Anchored on both ends, so
+// "Insytech" or "Grupo insytech.mx" still go through.
+const OWN_DOMAIN = /^(https?:\/\/)?(www\.)?insytech\.mx\/?$/i;
+
 const env = (key: string) => process.env[key]?.trim() || undefined;
 
 type Lead = {
@@ -39,6 +47,51 @@ type Lead = {
     phone: string;
     message: string;
 };
+
+/**
+ * Check the Turnstile token with Cloudflare. Returns the status to answer when
+ * the lead must stop here, or undefined when it may go on to the CRM.
+ *
+ * Logs carry fixed labels and Cloudflare's error codes only: never the token,
+ * the secret or the lead.
+ */
+async function rejectUnverified(token: unknown): Promise<422 | 503 | undefined> {
+    const secret = env("TURNSTILE_SECRET_KEY");
+    if (!secret) {
+        // Fail open: a config mistake turns off the filter, not the leads.
+        console.error("[lead] TURNSTILE_UNCONFIGURED: TURNSTILE_SECRET_KEY unset, lead not verified");
+        return undefined;
+    }
+
+    const unverified = (reason: string) => {
+        console.error(`[lead] CRM_SKIP_UNVERIFIED: ${reason}`);
+        return 422 as const;
+    };
+    if (typeof token !== "string" || token === "") return unverified("missing token");
+    if (token.length > MAX_TOKEN_CHARS) return unverified("oversized token");
+
+    try {
+        const res = await fetch(SITEVERIFY_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ secret, response: token }),
+            signal: AbortSignal.timeout(SITEVERIFY_TIMEOUT_MS),
+        });
+        const result = await res.json();
+        if (typeof result?.success !== "boolean") throw new TypeError("unexpected siteverify response");
+
+        const codes = [result["error-codes"] ?? []].flat();
+        // Cloudflare's own failure, not a verdict on the token.
+        if (codes.includes("internal-error")) throw new Error("siteverify internal-error");
+        if (!result.success) return unverified(codes.join(", "));
+        if (result.hostname !== "insytech.mx") return unverified("wrong hostname");
+        if (result.action !== "contact") return unverified("wrong action");
+        return undefined;
+    } catch (err) {
+        console.error(`[lead] CRM_SKIP_VERIFY_UNAVAILABLE: ${err instanceof Error ? err.name : "unknown error"}`);
+        return 503;
+    }
+}
 
 /**
  * Hand the lead to the CRM. Every failure — network, timeout, 4xx, 5xx — is
@@ -126,6 +179,14 @@ export const POST: APIRoute = async ({ request, url: requestUrl }) => {
     // never hear that bots exist even if that ever changes.
     if (field("website", 200) !== "") return new Response(null, { status: 204 });
 
+    if (OWN_DOMAIN.test(field("company", LIMITS.company))) {
+        console.error("[lead] CRM_SKIP_OWN_DOMAIN: company is our own domain");
+        return new Response(null, { status: 422 });
+    }
+
+    const rejected = await rejectUnverified(body.turnstileToken);
+    if (rejected) return new Response(null, { status: rejected });
+
     const page = field("page", 200);
     const lead: Lead = {
         form: FORM_SLUGS[page] ?? "",
@@ -138,7 +199,8 @@ export const POST: APIRoute = async ({ request, url: requestUrl }) => {
 
     await sendToCrm(lead);
 
-    // Always 204: the browser has already told the visitor the mail went out,
-    // and nothing this route reports could change that.
+    // 204 even when the CRM fails: the browser has already told the visitor the
+    // mail went out. It also makes the browser count the lead in GA4 and Umami,
+    // which is why the rejections above answer 4xx/5xx instead.
     return new Response(null, { status: 204 });
 };
